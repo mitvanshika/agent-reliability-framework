@@ -85,6 +85,7 @@ ok("a diagnosed drop is a problem, with both answers and the judge reasons",
    ids.get("drop:q3", {}).get("evidence", {}).get("baseline_answer") == "Revenue was 10."
    and ids["drop:q3"]["evidence"]["run_judges"]["correctness_gt"]["reason"] == "wrong number", ids.get("drop:q3"))
 ok("...marked maybe noise: q3 also moved in the A/A test", ids["drop:q3"].get("maybe_noise") is True)
+ok("...and the passages BOTH runs used are shown", "used_in_both" in ids["drop:q3"]["evidence"], ids["drop:q3"]["evidence"].keys())
 ok("rate limit / INFRA / UNCLEAR skipped with a reason",
    {s["scenario_id"] for s in skipped} == {"q2", "q5", "q6"} and all(s["why"] for s in skipped), skipped)
 
@@ -157,10 +158,16 @@ ok("not a diff -> doesn't fit", not check_patch(box, "just change line 4")[0])
 print("\nthe agent (fake model):")
 fc = FakeClient([("tool", "search_code", {"text": "line 4"}), ("tool", "read_file", {"path": ".env"}),
                  ("tool", "read_file", {"path": "app.py", "start": 1, "end": 10}),
-                 ("submit", {"title": "fix", "what_is_wrong": "w", "evidence": ["app.py:4"], "change_type": "code",
-                             "file": "app.py", "patch": good, "confidence": "medium", "how_to_check": "re-run q3"})])
+                 ("submit", {"title": "fix", "what_is_wrong": "w", "evidence": ["app.py:4"], "confidence": "high",
+                             "how_to_check": "re-run q3", "options": [
+                                 {"kind": "root_cause", "title": "fix line 4", "change_type": "code", "file": "app.py",
+                                  "patch": good, "expected_quality": "q", "expected_cost": "none", "confidence": "high"}]})])
 r = suggest_one(ids["drop:q3"], box, fc, system_info={"target": "toy"})
-ok("suggested, patch fits, 4 calls", r["status"] == "suggested" and r["patch_check"]["fits"] and r["steps"] == 4, r)
+opt = (r.get("suggestion") or {}).get("options", [{}])[0]
+ok("suggested, the option's patch fits, 4 calls", r["status"] == "suggested" and opt.get("patch_check", {}).get("fits")
+   and r["steps"] == 4, r)
+ok("maybe-noise question: confidence lowered to low, with the reason",
+   r["suggestion"]["confidence"] == "low" and opt["confidence"] == "low" and "A/A" in r["suggestion"]["confidence_note"], r)
 tool_msgs = [m["content"] for m in fc.requests[-1]["messages"] if m["role"] == "tool"]
 ok("asking for .env gets 'refused' and its content is never sent",
    any(m.startswith("refused:") for m in tool_msgs)
@@ -183,7 +190,7 @@ refused = RuntimeError("Error code: 400 - {'error': {'message': \"Tool call vali
                        "'search_code' which does not match request.tool_choice\", 'code': 'tool_use_failed'}}")
 fc = FakeClient([("tool", "list_files", {"path": "."}), ("raise", refused),
                  ("submit", {"title": "late", "what_is_wrong": "w", "evidence": [], "change_type": "setting",
-                             "setting_change": "s", "confidence": "low", "how_to_check": "-"})], tokens_per_call=30_000)
+                             "setting_change": "s", "settings": {"a": 1}, "confidence": "low", "how_to_check": "-"})], tokens_per_call=30_000)
 r = suggest_one(ids["drop:q3"], box, fc, max_tokens=60_000)
 ok("a refused tool call is retried with a note, then the suggestion arrives", r["status"] == "suggested"
    and "rejected by the API" in json.dumps(fc.requests[-1]["messages"]), r)
@@ -215,9 +222,96 @@ ok("a model that never submits -> stopped, with the reason", r["status"] == "sto
 r = suggest_one(ids["drop:q3"], box, FakeClient([("submit", {"title": "t", "what_is_wrong": "noise", "evidence": [],
                                                              "change_type": "none", "confidence": "low", "how_to_check": "-"})]))
 ok("change_type none -> no_fix", r["status"] == "no_fix", r)
-r = suggest_one(ids["drop:q3"], box, FakeClient([("submit", {"title": "t", "what_is_wrong": "w", "evidence": [],
-                                                             "change_type": "code", "confidence": "low", "how_to_check": "-"})]))
-ok("a code change without a patch is flagged", r["patch_check"] == {"fits": False, "why": "no patch given"}, r)
+r = suggest_one(ids["drop:q3"], box, FakeClient([("submit", {"title": "t", "what_is_wrong": "w", "evidence": [], "confidence": "low",
+                                                             "how_to_check": "-", "options": [{"kind": "other", "title": "x",
+                                                             "change_type": "code", "expected_quality": "q", "expected_cost": "c",
+                                                             "confidence": "low"}]})]))
+ok("a code option without a patch is flagged", r["suggestion"]["options"][0]["patch_check"] ==
+   {"fits": False, "why": "no patch given"}, r)
+r = suggest_one(ids["drop:q3"], box, FakeClient([("submit", {"title": "t", "what_is_wrong": "w", "evidence": [], "change_type": "setting",
+                                                             "setting_change": "top_k 6", "settings": {"retrieval": {"final_top_k": 6}},
+                                                             "confidence": "low", "how_to_check": "-"})]))
+ok("the older one-change shape still works (becomes one option)", r["status"] == "suggested"
+   and r["suggestion"]["options"][0]["setting_change"] == "top_k 6", r)
+
+print("\noptions of different kinds (the change being tested):")
+tested = json.loads(json.dumps(ids["drop:q3"]))
+tested.update(cause="RAG (the change being tested)", maybe_noise=False)
+tested["evidence"]["score"] = {"baseline": 10, "run": 6, "band": 0.5, "past_band_by": 3.5, "borderline": False}
+
+
+def opt_(kind, conf="high"):
+    return {"kind": kind, "title": f"{kind} it", "change_type": "setting", "setting_change": "s",
+            "settings": {"retrieval": {"final_top_k": 6 if kind == "undo" else 4}},
+            "expected_quality": "q", "expected_cost": "c", "confidence": conf}
+
+
+def sub(options, **kw):
+    return ("submit", {"title": "t", "what_is_wrong": "w", "evidence": [], "confidence": "high", "how_to_check": "-",
+                       "options": options, **kw})
+
+
+fc = FakeClient([sub([opt_("undo")]), sub([opt_("undo"), opt_("keep_gain")])])
+r = suggest_one(tested, box, fc)
+ok("only 'undo' -> sent back once, asking for a keep_gain option", "Not accepted yet" in json.dumps(fc.requests[-1]["messages"])
+   and "keep_gain" in json.dumps(fc.requests[-1]["messages"]), fc.requests[-1]["messages"][-1])
+ok("...the second answer (undo + keep_gain) is accepted", r["status"] == "suggested"
+   and [o["kind"] for o in r["suggestion"]["options"]] == ["undo", "keep_gain"] and "missing" not in r["suggestion"], r)
+ok("a clear (not borderline) drop keeps confidence high", r["suggestion"]["confidence"] == "high")
+fc = FakeClient([sub([opt_("undo")]), sub([opt_("undo")])])
+r = suggest_one(tested, box, fc)
+ok("asked once only: a second undo-only answer is accepted, flagged as missing keep_gain",
+   r["status"] == "suggested" and "keep_gain" in r["suggestion"].get("missing", ""), r)
+fc = FakeClient([("tool", "list_files", {"path": "."})] * 2 + [sub([opt_("undo")])])
+r = suggest_one(tested, box, fc, max_steps=3)
+ok("on the final call it isn't sent back (no budget left): accepted, flagged", r["status"] == "suggested"
+   and r["suggestion"].get("missing") and len(fc.requests) == 3, r)
+good = json.loads(json.dumps(tested))
+good["evidence"]["overall"] = {"verdict": "NO REAL DIFFERENCE", "good_trade": True, "gain": "tokens -22.8%"}
+r = suggest_one(good, box, FakeClient([sub([opt_("keep_gain")])]))
+ok("good trade overall: keep_gain alone is accepted (undo not required)", r["status"] == "suggested"
+   and "missing" not in r["suggestion"], r)
+fc = FakeClient([sub([opt_("undo")]), sub([opt_("keep_gain"), opt_("undo")])])
+r = suggest_one(good, box, fc)
+ok("good trade overall: undo alone is sent back, asking to keep the gain",
+   "good trade overall" in json.dumps(fc.requests[-1]["messages"]) and r["status"] == "suggested", fc.requests[-1]["messages"][-1])
+nosettings = dict(opt_("keep_gain"))
+nosettings.pop("settings")
+fc = FakeClient([sub([nosettings]), sub([opt_("keep_gain")])])
+r = suggest_one(good, box, fc)
+ok("a setting option without exact `settings` is sent back (it couldn't be tested)",
+   "without `settings`" in json.dumps(fc.requests[-1]["messages"]) and r["suggestion"]["options"][0].get("settings"), r)
+ok("the model is told the big picture first", "evidence.overall" in fc.requests[0]["messages"][0]["content"])
+border = json.loads(json.dumps(tested))
+border["evidence"]["score"].update(past_band_by=0.13, borderline=True)
+r = suggest_one(border, box, FakeClient([sub([opt_("undo"), opt_("keep_gain")])]))
+ok("borderline drop: high -> medium, with the numbers", r["suggestion"]["confidence"] == "medium"
+   and "0.13" in r["suggestion"]["confidence_note"] and all(o["confidence"] == "medium" for o in r["suggestion"]["options"]), r)
+
+print("\nclaims checked against the evidence (free):")
+from suggest.agent import check_claims  # noqa: E402
+prob = {"evidence": {"answer_key": "$7.46 (FY2025, sharp rise)", "run_judges": {"c": {"reason": 'omits "sharp" rise'}}},
+        "_passages": ["Note 3 - Earnings Per Share. Net income $112,010. Diluted EPS 7.46"]}
+flags = check_claims(['It missed a passage that contained "sharp rise".'], prob, [])
+ok("a phrase said to be IN a passage but only in the answer key -> flagged",
+   [f["quote"] for f in flags] == ["sharp rise"] and "answer key" in flags[0]["why"], flags)
+ok("the same phrase quoted from the answer key (not said to be in a passage) -> fine",
+   check_claims(['The answer key calls it a "sharp rise".'], prob, []) == [])
+ok("a phrase really in a passage -> fine", check_claims(['The passage contains "Net income $112,010".'], prob, []) == [])
+ok("a phrase nowhere at all -> flagged", check_claims(['The report says "record buybacks".'], prob, [])[0]["quote"]
+   == "record buybacks")
+ok("a quote from a file the model read counts as seen", check_claims(['config.yaml contains "final_top_k: 6"'], prob,
+   ["config.yaml lines 1-3:\n    2  final_top_k: 6"]) == [])
+ok("private _passages are never sent to the model", "Note 3 - Earnings" not in json.dumps(FakeClient([]).requests)
+   and "_passages" not in suggest_fixes.problems_mod.json.dumps(__import__("suggest.agent", fromlist=["public"]).public(
+       {"a": 1, "_passages": ["x"]})))
+fc = FakeClient([sub([opt_("undo"), opt_("keep_gain")], what_is_wrong='A passage contained "sharp rise" before.')])
+t2 = json.loads(json.dumps(tested))
+t2["_passages"] = ["Note 3 - Earnings Per Share"]
+t2["evidence"]["answer_key"] = "sharp rise"
+r = suggest_one(t2, box, fc)
+ok("end to end: the claim check is in the suggestion", [c["quote"] for c in r["suggestion"]["claim_check"]] == ["sharp rise"], r)
+ok("...and _passages never reached the model", "Note 3 - Earnings" not in json.dumps(fc.requests))
 
 print("\nthe command:")
 
@@ -249,8 +343,14 @@ ok("says which folders it will read before asking", code in out, out)
 
 
 def submit(title):
-    return ("submit", {"title": title, "what_is_wrong": "w", "evidence": ["e"], "change_type": "setting",
-                       "setting_change": "top_k back to 6", "confidence": "medium", "how_to_check": "re-run"})
+    return ("submit", {"title": title, "what_is_wrong": "w", "evidence": ["e"], "confidence": "medium",
+                       "how_to_check": "re-run", "options": [
+                           {"kind": "undo", "title": "top_k back to 6", "change_type": "setting", "setting_change": "top_k 6",
+                            "settings": {"retrieval": {"final_top_k": 6}},
+                            "expected_quality": "q", "expected_cost": "c", "confidence": "medium"},
+                           {"kind": "keep_gain", "title": "4 passages", "change_type": "setting",
+                            "settings": {"retrieval": {"final_top_k": 4}},
+                            "setting_change": "s", "expected_quality": "q", "expected_cost": "c", "confidence": "low"}]})
 
 
 fc = FakeClient([submit("one"), submit("two")])
@@ -259,6 +359,8 @@ saved = json.load(open(os.path.join(exp, "suggestions.json"), encoding="utf-8"))
 ok("--max 2: two problems done and saved", code_ == 0 and len(saved["items"]) == 2, out)
 md = open(os.path.join(exp, "suggestions.md"), encoding="utf-8").read()
 ok("suggestions.md says nothing was applied, lists skipped", "Nothing here was applied" in md and "Skipped" in md, md[:300])
+ok("suggestions.md shows each option with its kind", "### Option 1 (undo)" in md and "### Option 2 (keep_gain)" in md, md)
+ok("no private keys in the saved report", "_passages" not in json.dumps(saved), [k for it in saved["items"] for k in it["problem"]])
 fc = FakeClient([submit("three")])
 code_, out = cli([exp, "--yes"], client=fc)
 saved = json.load(open(os.path.join(exp, "suggestions.json"), encoding="utf-8"))

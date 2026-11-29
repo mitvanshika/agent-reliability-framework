@@ -18,6 +18,7 @@ One fixed model and temperature 0, so a re-run gives comparable suggestions.
 
 import json
 import os
+import re
 
 from suggest.tools import Refused, check_patch
 
@@ -35,26 +36,51 @@ in how the system is connected (e.g. its adapter crashed), never to fix a qualit
 
 How to work:
 1. Read the problem and its evidence (the framework's own measurements, below).
-2. If the cause says "the change being tested", start there, often without reading code: compare
+2. If the cause says "the change being tested", start there, often without reading code. FIRST read
+   used_in_both (passages both runs used): if the fact the answer_key needs is in one of them, the
+   change did NOT lose it; the answer just didn't use it, so the cause is how the answer was written
+   (a prompt) or chance, NOT the setting: say so, and don't propose a retrieval setting. Otherwise compare
    found_only_in_baseline with the question and the answer_key. If a passage the baseline found
    holds a fact the answer key needs, the change cut it: suggest undoing or softening that setting
    (change_type "setting"), quoting the passage id and the fact as evidence.
 3. Otherwise find the code involved in the system's folder: search_code for names from the evidence
    (call labels, tool names, error names, prompt text), then read_file around the matches. Read
    before you claim anything.
-4. Call submit_suggestion once, with the smallest change that addresses the cause.
+4. Call submit_suggestion once, with your options (see below); keep each change as small as it can be.
+
+Options (give 1-3, of DIFFERENT kinds; the owner chooses):
+- "undo": go back to what worked (e.g. undo the change being tested). Safe, but it gives up whatever the
+  change was for.
+- "keep_gain": keep what the change was for (fewer tokens, faster, ...) AND fix the loss, e.g. a smarter
+  setting for only the questions that need it, better ranking, a prompt or code change.
+- "root_cause": fix why this went wrong at all, even without the change being tested.
+Start from evidence.overall (the whole run, not just this question). If overall.good_trade is true,
+the change being tested is WORTH KEEPING (quality held up and it saves tokens or time): your main
+options must keep that gain ("keep_gain"); "undo" may be listed only as a last resort that gives the
+gain up. If the overall verdict is DECLINED, undoing is a fair main option.
+When the cause says "the change being tested", give at least one "keep_gain" option (and an "undo"
+option too when the change was not a good trade). If same_cause_elsewhere lists other questions,
+prefer options that fix all of them and list them in the option's `questions`. For each option say
+its expected effect on quality AND on cost (tokens, time).
+
+Your options WILL BE TESTED on the affected questions plus a few healthy ones, then compared with the
+baseline: a setting option by running with your `settings` on top of the experiment being tested; a
+code or prompt option by applying your `patch` to a temporary copy of the system. So `settings` must
+be the exact overrides in the experiment's settings format, e.g. {"retrieval": {"final_top_k": 6}},
+using keys that exist in the system's config, and a patch must fit the current files exactly.
 
 Rules:
-- Every claim must come from the evidence or from code you read; cite file:line.
-- A code or prompt change goes in `patch` as a unified diff against the CURRENT file (exact context
-  lines copied from read_file, `--- a/path` / `+++ b/path` / `@@` hunks). Paths as read_file shows them.
-- If the fix is a setting or experiment choice rather than code (e.g. undo the change being tested),
-  use change_type "setting" and describe it in setting_change; no patch.
-- If the evidence says maybe_noise (the question also moved when nothing changed), say so in
-  what_is_wrong and use confidence "low": it may not be a real problem.
+- Every claim must come from the evidence or from code you read; cite file:line or the evidence field.
+  Put text in double quotes ONLY if you saw exactly that text, and only say a passage or file
+  "contains" a quote if you saw it there. The answer key and judge reasons are NOT the source document.
+- A code or prompt change goes in the option's `patch` as a unified diff against the CURRENT file (exact
+  context lines copied from read_file, `--- a/path` / `+++ b/path` / `@@` hunks). Paths as read_file shows them.
+- A setting change goes in the option's setting_change (change_type "setting"); no patch.
+- Confidence: if maybe_noise is true (the question also moved when nothing changed) use "low" and say
+  so; if score.borderline is true (the drop only just passed the noise band) use at most "medium".
 - Never suggest changing the tests, the judges, the answer keys or the scoring to make results look
   better. Fix the system, not the measurement.
-- If you can't find a fix you can support with evidence, use change_type "none" and say why.
+- If you can't find any fix you can support with evidence, give no options and say why.
 - Write what_is_wrong in plain, simple words for someone who didn't write this code."""
 
 TOOLS = [
@@ -74,17 +100,30 @@ TOOLS = [
     {"type": "function", "function": {
         "name": "submit_suggestion", "description": "Your final answer. Call exactly once.",
         "parameters": {"type": "object", "properties": {
-            "title": {"type": "string", "description": "one line"},
+            "title": {"type": "string", "description": "one line: what's wrong"},
             "what_is_wrong": {"type": "string", "description": "plain words: what goes wrong and why"},
-            "evidence": {"type": "array", "items": {"type": "string"}, "description": "facts, each with its source (file:line or the measurement)"},
-            "change_type": {"type": "string", "enum": ["code", "prompt", "setting", "none"]},
-            "file": {"type": "string"},
-            "patch": {"type": "string", "description": "unified diff, for code/prompt changes"},
-            "setting_change": {"type": "string", "description": "for change_type setting"},
-            "confidence": {"type": "string", "enum": ["low", "medium", "high"]},
-            "how_to_check": {"type": "string", "description": "how the owner can check the fix worked (e.g. which questions to re-run)"},
-            "risks": {"type": "string", "description": "what else this change could affect"}},
-            "required": ["title", "what_is_wrong", "evidence", "change_type", "confidence", "how_to_check"]}}},
+            "evidence": {"type": "array", "items": {"type": "string"}, "description": "facts, each with its source (file:line or the evidence field)"},
+            "options": {"type": "array", "description": "1-3 options of different kinds; empty if no fix is supported",
+                        "items": {"type": "object", "properties": {
+                            "kind": {"type": "string", "enum": ["undo", "keep_gain", "root_cause", "other"]},
+                            "title": {"type": "string"},
+                            "change_type": {"type": "string", "enum": ["code", "prompt", "setting"]},
+                            "setting_change": {"type": "string", "description": "the setting change in words"},
+                            "settings": {"type": "object", "description": "for change_type setting: the exact overrides to test, "
+                                         "in the experiment's settings format, e.g. {\"retrieval\": {\"final_top_k\": 6}}"},
+                            "questions": {"type": "array", "items": {"type": "string"},
+                                          "description": "the question ids this option should fix"},
+                            "file": {"type": "string"},
+                            "patch": {"type": "string", "description": "unified diff, for code/prompt changes"},
+                            "expected_quality": {"type": "string", "description": "effect on the answers"},
+                            "expected_cost": {"type": "string", "description": "effect on tokens and time"},
+                            "evidence": {"type": "array", "items": {"type": "string"}},
+                            "confidence": {"type": "string", "enum": ["low", "medium", "high"]}},
+                            "required": ["kind", "title", "change_type", "expected_quality", "expected_cost", "confidence"]}},
+            "confidence": {"type": "string", "enum": ["low", "medium", "high"], "description": "how sure you are of what_is_wrong"},
+            "how_to_check": {"type": "string", "description": "how the owner can check an option worked (e.g. which questions to re-run)"},
+            "risks": {"type": "string"}},
+            "required": ["title", "what_is_wrong", "evidence", "options", "confidence", "how_to_check"]}}},
 ]
 
 
@@ -137,7 +176,12 @@ def problem_message(problem, box, system_info):
     return (f"SYSTEM UNDER TEST: {json.dumps(system_info, ensure_ascii=False)}\n"
             f"FOLDERS YOU CAN READ:\n{folders}\n"
             "Paths are relative to these folders.\n\n"
-            f"PROBLEM:\n{json.dumps(problem, ensure_ascii=False, indent=1)}")
+            f"PROBLEM:\n{json.dumps(public(problem), ensure_ascii=False, indent=1)}")
+
+
+def public(problem):
+    """The problem without its private keys ("_passages" etc.): what the model and the report get."""
+    return {k: v for k, v in problem.items() if not str(k).startswith("_")}
 
 
 def _compact(messages):
@@ -162,7 +206,7 @@ def suggest_one(problem, box, client, model=DEFAULT_MODEL, system_info=None, max
                 {"role": "user", "content": problem_message(problem, box, system_info or {})
                  + f"\n\nBUDGET: at most {max_steps} calls and about {max_tokens:,} tokens (every call re-sends this "
                    "conversation, so read only the lines you need)."}]
-    tokens, steps, nudged, retries, warned = 0, 0, False, 0, False
+    tokens, steps, nudged, retries, warned, rejected, seen = 0, 0, False, 0, False, 0, []
     while True:
         final = steps >= max_steps - 1 or tokens >= max_tokens * 0.8
         if final and not warned:
@@ -175,7 +219,9 @@ def suggest_one(problem, box, client, model=DEFAULT_MODEL, system_info=None, max
             resp = _call(client, model, _wire(messages), final)
         except Exception as e:  # noqa: BLE001
             import rate_limit
-            if rate_limit.is_daily_limit_error(e):
+
+            from suggest.models import QuotaUsedUp
+            if isinstance(e, QuotaUsedUp) or rate_limit.is_daily_limit_error(e):
                 raise
             steps += 1
             if _rejected_tool_call(e) and retries < 2 and steps < max_steps + 2:
@@ -205,8 +251,16 @@ def suggest_one(problem, box, client, model=DEFAULT_MODEL, system_info=None, max
             except ValueError:
                 args = {}
             if c.function.name == "submit_suggestion":
-                return _finish(args, steps, tokens, box)
-            messages.append({"role": "tool", "tool_call_id": c.id, "content": _run_tool(box, c.function.name, args)})
+                missing = _missing(args, problem)
+                if missing and not final and rejected < 1:
+                    rejected += 1      # one chance to fix it; on the final call it's accepted and flagged
+                    messages.append({"role": "tool", "tool_call_id": c.id,
+                                     "content": "Not accepted yet: " + missing + " Call submit_suggestion again."})
+                    continue
+                return _finish(args, steps, tokens, box, problem, seen)
+            out = _run_tool(box, c.function.name, args)
+            seen.append(out)
+            messages.append({"role": "tool", "tool_call_id": c.id, "content": out})
             if on_step:
                 what = args.get("path") or args.get("text") or ""
                 if c.function.name == "read_file":
@@ -217,22 +271,125 @@ def suggest_one(problem, box, client, model=DEFAULT_MODEL, system_info=None, max
                          steps, tokens, box)
 
 
-def _finish(s, steps, tokens, box):
+LEVEL = {"low": 0, "medium": 1, "high": 2}
+
+
+def _options(s):
+    """The submitted options, also accepting the older single-change shape."""
+    opts = [dict(o) for o in s.get("options") or [] if isinstance(o, dict)]
+    if not opts and s.get("change_type") not in (None, "none") and (s.get("patch") or s.get("setting_change")):
+        opts = [{"kind": "other", "title": s.get("title"), "change_type": s["change_type"], "patch": s.get("patch"),
+                 "setting_change": s.get("setting_change"), "settings": s.get("settings"), "file": s.get("file"),
+                 "confidence": s.get("confidence")}]
+        opts = [{k: v for k, v in o.items() if v is not None} for o in opts]
+    for o in opts:
+        if isinstance(o.get("evidence"), str):
+            o["evidence"] = [o["evidence"]]
+    return opts
+
+
+def _missing(s, problem):
+    """What a submission lacks that the rules require (None if fine): asked once to fix it."""
+    opts = _options(s)
+    kinds = {o.get("kind") for o in opts}
+    overall = ((problem or {}).get("evidence") or {}).get("overall") or {}
+    if opts and "the change being tested" in str((problem or {}).get("cause")):
+        need = ["keep_gain"] + ([] if overall.get("good_trade") else ["undo"])
+        missing = [k for k in need if k not in kinds]
+        if missing:
+            why = ("the change is a good trade overall (" + str(overall.get("gain")) + "), so give at least one "
+                   "'keep_gain' option that keeps it and fixes this question" if overall.get("good_trade") else
+                   "the cause is the change being tested, so give an 'undo' option AND at least one 'keep_gain' option")
+            return f"{why} (missing: {', '.join(missing)})."
+    for o in opts:
+        if o.get("change_type") == "setting" and not isinstance(o.get("settings"), dict):
+            return (f"option '{o.get('title')}' is a setting change without `settings` (the exact overrides to "
+                    "test, e.g. {\"retrieval\": {\"final_top_k\": 6}}).")
+    return None
+
+
+def _norm(text):
+    return " ".join(re.sub(r"[^a-z0-9$%.]+", " ", str(text).lower()).split())
+
+
+def _strings(x):
+    if isinstance(x, dict):
+        return [t for k, v in x.items() if not str(k).startswith("_") for t in _strings(v)]
+    if isinstance(x, list):
+        return [t for v in x for t in _strings(v)]
+    return [str(x)] if x is not None else []
+
+
+QUOTE = re.compile(r'["\u201c\u201d]([^"\u201c\u201d]{3,160})["\u201c\u201d]')
+SOURCE_WORDS = ("passage", "chunk", "document", "contain", "section", "10-k", "report says", "filing", "source")
+
+
+def check_claims(texts, problem, seen):
+    """Free check of what the model put in quotes: each quote must appear in the evidence or in what the
+    model read, and a quote said to be IN a passage/document must appear in what was actually found
+    (problem["_passages"]) or in a file it read. Returns a list of {quote, why} for the ones that don't."""
+    evidence = _norm(" ".join(_strings(problem) + list(problem.get("_passages") or []) + list(seen)))
+    sources = _norm(" ".join(list(problem.get("_passages") or []) + list(seen)))
+    flags = []
+    for text in texts:
+        for sentence in re.split(r"(?<=[.;!?])\s+|\n", str(text or "")):
+            about_source = any(w in sentence.lower() for w in SOURCE_WORDS)
+            for q in QUOTE.findall(sentence):
+                nq = _norm(q)
+                if len(nq) < 3:
+                    continue
+                if nq not in evidence:
+                    flags.append({"quote": q, "why": "not in the evidence or in any file it read"})
+                elif about_source and nq not in sources:
+                    flags.append({"quote": q, "why": "said to be in a passage/document, but it isn't in anything "
+                                                    "the system found or the model read (it may come from the "
+                                                    "answer key or a judge's reason)"})
+    unique = {}
+    for f in flags:
+        unique.setdefault(f["quote"], f)
+    return list(unique.values())
+
+
+def cap_confidence(level, problem):
+    """(level, note): borderline drops and maybe-noise questions can't get a high-confidence suggestion."""
+    ev = (problem or {}).get("evidence") or {}
+    cap, why = "high", None
+    if problem and problem.get("maybe_noise"):
+        cap, why = "low", "this question also moved in an A/A test (nothing changed), so the drop may be chance"
+    elif (ev.get("score") or {}).get("borderline"):
+        cap, why = "medium", (f"the drop only just passed the noise band (by {ev['score'].get('past_band_by')} "
+                              f"of a band of {ev['score'].get('band')})")
+    if level in LEVEL and LEVEL[level] > LEVEL[cap]:
+        return cap, f"lowered from {level}: {why}"
+    return level, None
+
+
+def _finish(s, steps, tokens, box, problem=None, seen=()):
+    problem = problem or {}
     s = {k: v for k, v in s.items() if v not in (None, "", [])}
-    s.setdefault("change_type", "none")
     if isinstance(s.get("evidence"), str):
         s["evidence"] = [s["evidence"]]
-    if s["change_type"] == "none":
+    opts = _options(s)
+    for k in ("change_type", "patch", "setting_change", "file"):
+        s.pop(k, None)
+    s["options"] = opts
+    s["confidence"], s["confidence_note"] = cap_confidence(s.get("confidence"), problem)
+    for o in opts:
+        o["confidence"], o["confidence_note"] = cap_confidence(o.get("confidence"), problem)
+        if o.get("patch"):
+            fits, why = check_patch(box, o["patch"])
+            o["patch_check"] = {"fits": fits, "why": why}
+        elif o.get("change_type") in ("code", "prompt"):
+            o["patch_check"] = {"fits": False, "why": "no patch given"}
+    texts = [s.get("title"), s.get("what_is_wrong")] + list(s.get("evidence") or []) + [
+        t for o in opts for t in [o.get("title"), o.get("expected_quality")] + list(o.get("evidence") or [])]
+    s["claim_check"] = check_claims(texts, problem, seen)
+    missing = _missing(s, problem)
+    if missing:
+        s["missing"] = missing
+    if not opts:
         return _done("no_fix", s, s.get("what_is_wrong") or "no fix the evidence supports", steps, tokens, box)
-    check = None
-    if s.get("patch"):
-        fits, why = check_patch(box, s["patch"])
-        check = {"fits": fits, "why": why}
-    elif s["change_type"] in ("code", "prompt"):
-        check = {"fits": False, "why": "no patch given"}
-    out = _done("suggested", s, None, steps, tokens, box)
-    out["patch_check"] = check
-    return out
+    return _done("suggested", s, None, steps, tokens, box)
 
 
 def _done(status, suggestion, reason, steps, tokens, box):

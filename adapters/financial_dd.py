@@ -67,7 +67,16 @@ def worker_env(env=None, env_file=None):
     for name, value in ours.items():
         if env.get(name) == value:
             env.pop(name)
+    copy = env.get("ARF_SOURCE_OVERRIDE")
+    if copy:   # suggest_fixes.py --test: run a patched COPY of Financial DD (its code first on the import path)
+        paths = [copy] + [os.path.join(copy, "src")] * os.path.isdir(os.path.join(copy, "src"))
+        env["PYTHONPATH"] = os.pathsep.join(paths + ([env["PYTHONPATH"]] if env.get("PYTHONPATH") else []))
     return env
+
+
+# suggest_fixes.py --test can try a code fix on a temporary copy of Financial DD: the worker then
+# imports dd from the copy (ARF_SOURCE_OVERRIDE) and refuses to start if it would not.
+SUPPORTS_SOURCE_OVERRIDE = True
 
 
 def _worker():

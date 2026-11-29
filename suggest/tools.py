@@ -177,13 +177,10 @@ def _text(path):
 HUNK = re.compile(r"^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@")
 
 
-def check_patch(box, patch):
-    """(applies: bool, why). Checks a unified diff against the current files WITHOUT changing them:
-    every file must be readable in the sandbox and every hunk's old lines must be found in order."""
-    if not patch or not patch.strip():
-        return False, "no patch"
+def parse_patch(patch):
+    """[{old, new, hunks: [{start, old: [lines], new: [lines]}]}] from a unified diff."""
     files, cur = [], None
-    for line in patch.splitlines():
+    for line in (patch or "").splitlines():
         if line.startswith("--- "):
             cur = {"old": _strip_prefix(line[4:]), "hunks": []}
         elif line.startswith("+++ ") and cur is not None:
@@ -200,6 +197,30 @@ def check_patch(box, patch):
             elif line.startswith(" ") or line == "":
                 h["old"].append(line[1:] if line else "")
                 h["new"].append(line[1:] if line else "")
+    return files
+
+
+def _locate(lines, hunks):
+    """Where each hunk's old lines are, in order; (positions, None) or (None, why)."""
+    pos, at_list = 0, []
+    for h in hunks:
+        at = _find(lines, h["old"], max(pos, h["start"] - 1 - 50))
+        if at is None:
+            at = _find(lines, h["old"], pos)
+        if at is None:
+            first = next((x for x in h["old"] if x.strip()), "")
+            return None, f"the lines the patch changes aren't in the current file (near {first.strip()[:60]!r})"
+        at_list.append(at)
+        pos = at + len(h["old"])
+    return at_list, None
+
+
+def check_patch(box, patch):
+    """(applies: bool, why). Checks a unified diff against the current files WITHOUT changing them:
+    every file must be readable in the sandbox and every hunk's old lines must be found in order."""
+    if not patch or not patch.strip():
+        return False, "no patch"
+    files = parse_patch(patch)
     if not files or not any(f["hunks"] for f in files):
         return False, "not a unified diff (needs ---/+++ lines and @@ hunks)"
     for f in files:
@@ -210,16 +231,44 @@ def check_patch(box, patch):
             lines = box.file_lines(path)
         except Refused as e:
             return False, str(e)
-        pos = 0
-        for h in f["hunks"]:
-            at = _find(lines, h["old"], max(pos, h["start"] - 1 - 50))
-            if at is None:
-                at = _find(lines, h["old"], 0)
-            if at is None:
-                first = next((x for x in h["old"] if x.strip()), "")
-                return False, f"{path}: the lines the patch changes aren't in the current file (near {first.strip()[:60]!r})"
-            pos = at + len(h["old"])
+        _, why = _locate(lines, f["hunks"])
+        if why:
+            return False, f"{path}: {why}"
     return True, f"fits the current code ({sum(len(f['hunks']) for f in files)} change(s) in {len(files)} file(s))"
+
+
+def apply_patch_to_copy(patch, root_name, copy_dir):
+    """Apply a patch to a COPY of the system (copy_dir), never to the original. Paths must be the
+    system's files as the tools show them (<root_name>/<path>). Returns the files changed; raises
+    ValueError if the patch touches anything else or doesn't fit."""
+    copy_dir = os.path.realpath(copy_dir)
+    changed = []
+    for f in parse_patch(patch):
+        path = f["new"] if f["old"] == "/dev/null" else f["old"]
+        if not path.startswith(root_name + "/"):
+            raise ValueError(f"{path}: not a file of the system's own code ({root_name}/...), so it can't be tested on a copy")
+        rel = path[len(root_name) + 1:]
+        target = os.path.realpath(os.path.join(copy_dir, rel))
+        if not target.startswith(copy_dir + os.sep) or _blocked_file(os.path.basename(target)):
+            raise ValueError(f"{path}: not allowed")
+        if f["old"] == "/dev/null":
+            lines, nl = [], "\n"
+        else:
+            raw = open(target, encoding="utf-8", newline="").read()
+            nl = "\r\n" if "\r\n" in raw else "\n"
+            lines = raw.splitlines()
+        at_list, why = _locate(lines, f["hunks"]) if lines else ([0] * len(f["hunks"]), None)
+        if why:
+            raise ValueError(f"{path}: {why}")
+        for h, at in sorted(zip(f["hunks"], at_list), key=lambda x: -x[1]):   # bottom-up keeps positions valid
+            lines[at:at + len(h["old"])] = h["new"]
+        os.makedirs(os.path.dirname(target), exist_ok=True)
+        with open(target, "w", encoding="utf-8", newline="") as out:
+            out.write(nl.join(lines) + nl)
+        changed.append(rel)
+    if not changed:
+        raise ValueError("not a unified diff")
+    return changed
 
 
 def _strip_prefix(p):

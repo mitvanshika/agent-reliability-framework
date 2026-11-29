@@ -15,7 +15,12 @@ Skipped, with the reason (shown to the user, never sent to a model):
   drops diagnosed INFRA (rate limit/timeout: re-run), CONFIG (key/model), MEASUREMENT UNSURE
   and UNCLEAR (no single cause to fix), and anything inside the noise band.
 A drop on a question that also moved in an A/A test (same config, run again) is kept but
-marked: it may be noise, so the suggester is told to say so.
+marked: it may be noise, so the suggester is told to say so. A drop past its noise band by less
+than the band itself is marked borderline. Drops with the same cause list each other
+(same_cause_elsewhere), so one fix for all of them can be suggested.
+
+Keys starting with "_" (e.g. _passages, the full texts both sides found) are kept for checking the
+model's claims and are never sent to the model.
 """
 
 import json
@@ -126,6 +131,7 @@ def problems(run_dir, runs_dir=None):
 
     # 3. drops diagnose.py explained
     moved_in_aa = aa_moved(runs_dir, target) if target else set()
+    overall = run_summary(comp)
     rows = {r["scenario_id"]: r for r in comp.get("rows") or []}
     base_dir = comp.get("baseline_run_dir")
     base_dir = os.path.join(runs_dir, os.path.basename(base_dir.replace("\\", "/").rstrip("/"))) if base_dir else None
@@ -138,20 +144,80 @@ def problems(run_dir, runs_dir=None):
             continue
         r, run_t, base_t = rows.get(sid) or {}, judged.get(sid) or traces.get(sid) or {}, base_judged.get(sid) or {}
         only_base, only_run = _diff_items(base_t.get("tool_outputs"), run_t.get("tool_outputs"))
+        both = [str(x) for x in base_t.get("tool_outputs") or [] if str(x) in [str(y) for y in run_t.get("tool_outputs") or []]]
         ids_base, ids_run = _diff_items(_found_ids(base_t), _found_ids(run_t))
         add(f"drop:{sid}", kind="drop", scenario_ids=[sid], cause=cause,
             title=f"{sid} got worse: {cause}", maybe_noise=sid in moved_in_aa,
-            evidence={"question": run_t.get("question") or base_t.get("question"),
+            evidence={"overall": overall,
+                      "question": run_t.get("question") or base_t.get("question"),
                       "answer_key": _answer_key(target, sid),
                       "found_only_in_baseline": {"ids": ids_base[:10], "passages": [_short(x, 400) for x in only_base[:3]]},
                       "found_only_in_run": {"ids": ids_run[:10], "passages": [_short(x, 400) for x in only_run[:2]]},
+                      # what BOTH runs used: if the needed fact is here, retrieval didn't lose it
+                      "used_in_both": [_short(x, 600) for x in both[:4]],
                       "what_changed": comp.get("config_diff") or [],
-                      "score": {"baseline": r.get("baseline_score"), "run": r.get("run_score"), "band": r.get("band")},
+                      "score": _score(r),
                       "diagnosis": d.get("evidence"), "framework_hint": d.get("suggestion"),
                       "baseline_answer": _short(base_t.get("answer"), 800), "run_answer": _short(run_t.get("answer"), 800),
                       "baseline_judges": _judge_reasons(base_t), "run_judges": _judge_reasons(run_t),
-                      "baseline_steps": _step_lines(_steps(base_t))[:8], "run_steps": _step_lines(_steps(run_t))[:8]})
+                      "baseline_steps": _step_lines(_steps(base_t))[:8], "run_steps": _step_lines(_steps(run_t))[:8]},
+            # full texts of everything both sides found: used to CHECK the model's claims, never sent to it
+            _passages=[str(x) for x in (base_t.get("tool_outputs") or []) + (run_t.get("tool_outputs") or [])])
+    # the same cause on several questions: one fix for all of them is worth more than one per question
+    by_cause = {}
+    for p in found.values():
+        if p["kind"] == "drop":
+            by_cause.setdefault(p["cause"], []).append(p["scenario_ids"][0])
+    for p in found.values():
+        if p["kind"] == "drop":
+            p["evidence"]["same_cause_elsewhere"] = [x for x in by_cause[p["cause"]] if x != p["scenario_ids"][0]]
     return list(found.values()), skipped
+
+
+GOOD_VERDICTS = ("NO REAL DIFFERENCE", "IMPROVED WITH REGRESSIONS", "IMPROVED")
+
+
+def run_summary(comp):
+    """The whole run in a few numbers: the verdict over all questions, what changed, and what it cost.
+    good_trade = quality held up (not DECLINED) AND it got cheaper or faster: then the change is worth
+    keeping and the job is to fix the few questions that dipped WITHOUT giving up that gain."""
+    import overview
+    res = comp.get("resources") or {}
+    tokens = (res.get("total_tokens") or {}).get("pct")
+    latency = (res.get("latency_mean_s") or {}).get("pct")
+    changes = overview.real_changes(comp.get("config_diff"))
+    gain = [f"tokens {tokens:+g}%" for _ in [0] if tokens is not None and tokens < 0] + \
+           [f"time {latency:+g}%" for _ in [0] if latency is not None and latency < 0]
+    good = bool(changes) and comp.get("verdict") in GOOD_VERDICTS and bool(gain)
+    return {"verdict": comp.get("verdict"), "what_changed": changes, "questions": len(comp.get("rows") or []),
+            "worse": comp.get("down") or [], "better": comp.get("up") or [],
+            "tokens_pct": tokens, "time_pct": latency, "gain": ", ".join(gain) or None, "good_trade": good,
+            "reading": (f"Overall this change is a good trade: {comp.get('verdict')} in quality over "
+                        f"{len(comp.get('rows') or [])} questions, and {', '.join(gain)}. Keep it; fix the few "
+                        "questions that dipped without giving that up." if good else
+                        f"Overall verdict: {comp.get('verdict')}" + (f" ({', '.join(gain)})" if gain else ""))}
+
+
+def patterns(found):
+    """Causes shared by several problems in a run (no model call): where one fix could help many questions."""
+    groups = {}
+    for p in found:
+        key = p.get("cause") or p["title"]
+        groups.setdefault(key, []).extend(p["scenario_ids"])
+    return [{"cause": k, "scenario_ids": v} for k, v in groups.items() if len(v) > 1]
+
+
+def _score(row):
+    """Scores, the noise band, and how far past the band the drop went. Borderline = past the band by less
+    than the band itself: such a drop could still be chance, so no suggestion for it can be high-confidence."""
+    out = {"baseline": row.get("baseline_score"), "run": row.get("run_score"), "band": row.get("band")}
+    try:
+        drop = abs(float(row["run_score"]) - float(row["baseline_score"]))
+        out["past_band_by"] = round(drop - float(row["band"]), 3)
+        out["borderline"] = out["past_band_by"] < float(row["band"])
+    except (KeyError, TypeError, ValueError):
+        pass
+    return out
 
 
 def _diagnosis(comp):
