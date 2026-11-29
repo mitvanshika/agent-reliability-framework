@@ -36,13 +36,7 @@ in how the system is connected (e.g. its adapter crashed), never to fix a qualit
 
 How to work:
 1. Read the problem and its evidence (the framework's own measurements, below).
-2. If the cause says "the change being tested", start there, often without reading code. FIRST read
-   used_in_both (passages both runs used): if the fact the answer_key needs is in one of them, the
-   change did NOT lose it; the answer just didn't use it, so the cause is how the answer was written
-   (a prompt) or chance, NOT the setting: say so, and don't propose a retrieval setting. Otherwise compare
-   found_only_in_baseline with the question and the answer_key. If a passage the baseline found
-   holds a fact the answer key needs, the change cut it: suggest undoing or softening that setting
-   (change_type "setting"), quoting the passage id and the fact as evidence.
+{step2}
 3. Otherwise find the code involved in the system's folder: search_code for names from the evidence
    (call labels, tool names, error names, prompt text), then read_file around the matches. Read
    before you claim anything.
@@ -66,7 +60,7 @@ its expected effect on quality AND on cost (tokens, time).
 Your options WILL BE TESTED on the affected questions plus a few healthy ones, then compared with the
 baseline: a setting option by running with your `settings` on top of the experiment being tested; a
 code or prompt option by applying your `patch` to a temporary copy of the system. So `settings` must
-be the exact overrides in the experiment's settings format, e.g. {"retrieval": {"final_top_k": 6}},
+be the exact overrides in the experiment's settings format, e.g. {settings_example},
 using keys that exist in the system's config, and a patch must fit the current files exactly.
 
 Rules:
@@ -110,7 +104,7 @@ TOOLS = [
                             "change_type": {"type": "string", "enum": ["code", "prompt", "setting"]},
                             "setting_change": {"type": "string", "description": "the setting change in words"},
                             "settings": {"type": "object", "description": "for change_type setting: the exact overrides to test, "
-                                         "in the experiment's settings format, e.g. {\"retrieval\": {\"final_top_k\": 6}}"},
+                                         "in the experiment's settings format: {\"<section>\": {\"<key>\": <value>}}"},
                             "questions": {"type": "array", "items": {"type": "string"},
                                           "description": "the question ids this option should fix"},
                             "file": {"type": "string"},
@@ -125,6 +119,57 @@ TOOLS = [
             "risks": {"type": "string"}},
             "required": ["title", "what_is_wrong", "evidence", "options", "confidence", "how_to_check"]}}},
 ]
+
+
+# Step 2 of SYSTEM, chosen per problem. The change being tested TRIGGERED the drop; that is where to start,
+# not a verdict. How to look depends on the evidence: passages (a RAG system) or not (anything else).
+STEP2_CHANGE = """2. If the cause says "the change being tested", that change (evidence.what_changed) TRIGGERED the drop.
+   It is not automatically wrong: when overall.good_trade is true your job is to keep its gain and fix this
+   loss. Start there, often without reading code."""
+STEP2_PASSAGES = """   FIRST read used_in_both (passages both runs used): if the fact the answer_key needs is in one of them,
+   the change did NOT lose it; the answer just didn't use it, so the cause is how the answer was written
+   (a prompt) or chance, NOT the setting: say so, and don't propose a retrieval setting. Otherwise compare
+   found_only_in_baseline with the question and the answer_key. If a passage the baseline found holds a
+   fact the answer key needs, the change cut it: suggest softening that setting or another way to bring
+   the fact back (change_type "setting" or code), quoting the passage id and the fact as evidence."""
+STEP2_NO_PASSAGES = """   This question has no passages to compare, so compare baseline_steps with run_steps and find the FIRST
+   step where they differ (a step skipped, repeated or added, a different call or tool, a different output);
+   if there are no steps, compare baseline_answer with run_answer and the judge reasons. Then search_code
+   for the changed setting's name (its last part) to see what it controls, and fix the loss at that point:
+   e.g. use the new value only where it is safe, add a fallback for the case that went wrong, or adjust a
+   related setting. Quote the step lines or answer parts you compared as evidence."""
+
+
+def has_passages(problem):
+    """Did the system report passages for this question (a RAG-style system)?"""
+    ev = (problem or {}).get("evidence") or {}
+    return bool(ev.get("used_in_both") or (ev.get("found_only_in_baseline") or {}).get("passages")
+                or (ev.get("found_only_in_run") or {}).get("passages"))
+
+
+def settings_example(problem):
+    """The settings format, shown with the setting this experiment actually changed
+    ("settings.self_healing.max_attempts: (unset) -> 1" -> {"self_healing": {"max_attempts": 1}})."""
+    for line in ((problem or {}).get("evidence") or {}).get("what_changed") or []:
+        path, _, change = str(line).partition(":")
+        keys = path.strip().split(".")
+        if keys[0] != "settings" or len(keys) < 2 or "->" not in change:
+            continue
+        raw = change.split("->", 1)[1].strip()
+        try:
+            value = json.loads(raw)
+        except ValueError:
+            value = raw
+        example = value
+        for k in reversed(keys[1:]):
+            example = {k: example}
+        return json.dumps(example)
+    return '{"<section>": {"<key>": <value>}}'
+
+
+def system_prompt(problem):
+    step2 = STEP2_CHANGE + "\n" + (STEP2_PASSAGES if has_passages(problem) else STEP2_NO_PASSAGES)
+    return SYSTEM.replace("{step2}", step2).replace("{settings_example}", settings_example(problem))
 
 
 def _usage(resp):
@@ -202,7 +247,7 @@ def _wire(messages):
 
 def suggest_one(problem, box, client, model=DEFAULT_MODEL, system_info=None, max_steps=8, max_tokens=30_000,
                 on_step=None):
-    messages = [{"role": "system", "content": SYSTEM},
+    messages = [{"role": "system", "content": system_prompt(problem)},
                 {"role": "user", "content": problem_message(problem, box, system_info or {})
                  + f"\n\nBUDGET: at most {max_steps} calls and about {max_tokens:,} tokens (every call re-sends this "
                    "conversation, so read only the lines you need)."}]
@@ -304,7 +349,7 @@ def _missing(s, problem):
     for o in opts:
         if o.get("change_type") == "setting" and not isinstance(o.get("settings"), dict):
             return (f"option '{o.get('title')}' is a setting change without `settings` (the exact overrides to "
-                    "test, e.g. {\"retrieval\": {\"final_top_k\": 6}}).")
+                    f"test, e.g. {settings_example(problem)}).")
     return None
 
 
@@ -321,7 +366,7 @@ def _strings(x):
 
 
 QUOTE = re.compile(r'["\u201c\u201d]([^"\u201c\u201d]{3,160})["\u201c\u201d]')
-SOURCE_WORDS = ("passage", "chunk", "document", "contain", "section", "10-k", "report says", "filing", "source")
+SOURCE_WORDS = ("passage", "chunk", "document", "contain", "section", "report says", "retrieved", "source")
 
 
 def check_claims(texts, problem, seen):

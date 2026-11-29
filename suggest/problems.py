@@ -30,7 +30,7 @@ from collections import OrderedDict
 from trace_utils import load_latest_traces
 
 FIXABLE_CAUSES = ("AGENT CRASH", "TOOLS/PROMPT", "RAG", "RAG (the change being tested)", "MODEL (the change being tested)",
-                  "PROMPT (used info badly)", "PROMPT (missed part)", "TOOL DESCRIPTIONS", "SAFETY")
+                  "SETTING (the change being tested)", "PROMPT (used info badly)", "PROMPT (missed part)", "TOOL DESCRIPTIONS", "SAFETY")
 SKIP_REASONS = {
     "INFRA": "a rate limit or timeout, not the system's code: re-run those questions",
     "CONFIG": "a key or model setting: check .env and settings.model",

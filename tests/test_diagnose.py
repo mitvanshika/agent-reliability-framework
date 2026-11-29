@@ -308,9 +308,21 @@ ok("retrieval changed but the run crashed -> still AGENT CRASH (errors first)",
    c(row(run_err="crash", run_error="boom"), ret) == "AGENT CRASH")
 ok("changed_areas sorts setting paths", diagnose.changed_areas(
    ["settings.retrieval.final_top_k: 6 -> 3", "settings.model: a -> b", "settings.prompt: x -> y"])
-   == {"retrieval": ["settings.retrieval.final_top_k"], "model": ["settings.model"]})
+   == {"retrieval": ["settings.retrieval.final_top_k"], "model": ["settings.model"], "other": []})
+other = ["settings.self_healing.max_attempts: (unset) -> 1"]
+ok("any other setting changed + correctness dropped -> SETTING (the change being tested)",
+   c(row({"correctness_gt": -4}), other) == "SETTING (the change being tested)")
+ok("...naming the setting, so the suggester knows where to start",
+   "self_healing.max_attempts" in diagnose.diagnose_row(row({"correctness_gt": -4}), other)["evidence"])
+ok("...and saying it's a trigger, not a verdict (keep a good trade, fix the loss)",
+   "keep it" in diagnose.diagnose_row(row({"correctness_gt": -4}), other)["suggestion"])
+ok("retrieval still wins over 'other' when both changed",
+   c(row({"correctness_gt": -4}), ret + other) == "RAG (the change being tested)")
+ok("a docstrings change is not 'other' (stays a prompt-side cause)",
+   c(row({"correctness_gt": -4}), ["settings.docstrings: a -> b"]) == "PROMPT (used info badly)")
 import tempfile  # noqa: E402
-for diff, cause_name in ((ret, "RAG (the change being tested)"), (["settings.model: a -> b"], "MODEL (the change being tested)")):
+for diff, cause_name in ((ret, "RAG (the change being tested)"), (["settings.model: a -> b"], "MODEL (the change being tested)"),
+                         (other, "SETTING (the change being tested)")):
     with tempfile.TemporaryDirectory() as tmp:
         ds = diagnose.diagnose({"config_diff": diff, "rows": [row({"correctness_gt": -4})]})
         path = diagnose.draft_experiment(ds, {"experiment": "baseline", "target": "configurable", "run_dir": "r"}, tmp)
