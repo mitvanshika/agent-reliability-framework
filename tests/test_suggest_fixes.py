@@ -282,6 +282,26 @@ r = suggest_one(good, box, fc)
 ok("a setting option without exact `settings` is sent back (it couldn't be tested)",
    "without `settings`" in json.dumps(fc.requests[-1]["messages"]) and r["suggestion"]["options"][0].get("settings"), r)
 ok("the model is told the big picture first", "evidence.overall" in fc.requests[0]["messages"][0]["content"])
+
+print("\nthe suggester's instructions fit the evidence (not only RAG):")
+from suggest.agent import has_passages, settings_example, system_prompt  # noqa: E402
+rag = {"cause": "RAG (the change being tested)", "evidence": {"used_in_both": ["Diluted EPS 7.46"],
+       "what_changed": ["settings.retrieval.final_top_k: (unset) -> 3"]}}
+nonrag = {"cause": "SETTING (the change being tested)", "evidence": {"used_in_both": [], "found_only_in_baseline":
+          {"ids": [], "passages": []}, "what_changed": ["settings.self_healing.max_attempts: (unset) -> 1"]}}
+ok("passages reported -> has_passages", has_passages(rag) and not has_passages(nonrag))
+ok("with passages: told to read used_in_both first", "used_in_both" in system_prompt(rag)
+   and "step where they differ" not in system_prompt(rag))
+ok("without passages: told to compare the steps and find where they differ, not the passages",
+   "step where they differ" in system_prompt(nonrag) and "used_in_both" not in system_prompt(nonrag))
+ok("both: the change is a trigger, not a verdict (keep the gain when it's a good trade)",
+   all("TRIGGERED" in system_prompt(x) and "keep its gain" in system_prompt(x) for x in (rag, nonrag)))
+ok("the settings example is the setting this experiment changed",
+   json.loads(settings_example(nonrag)) == {"self_healing": {"max_attempts": 1}}
+   and '{"self_healing": {"max_attempts": 1}}' in system_prompt(nonrag))
+ok("no change listed -> a generic example, never FDD's", settings_example({}) == '{"<section>": {"<key>": <value>}}'
+   and "final_top_k" not in system_prompt({}))
+ok("no placeholder is left in the prompt", "{step2}" not in system_prompt(nonrag) and "{settings_example}" not in system_prompt(rag))
 border = json.loads(json.dumps(tested))
 border["evidence"]["score"].update(past_band_by=0.13, borderline=True)
 r = suggest_one(border, box, FakeClient([sub([opt_("undo"), opt_("keep_gain")])]))
