@@ -321,7 +321,7 @@ def _strings(x):
 
 
 QUOTE = re.compile(r'["\u201c\u201d]([^"\u201c\u201d]{3,160})["\u201c\u201d]')
-SOURCE_WORDS = ("passage", "chunk", "document", "contain", "section", "10-k", "report says", "filing", "source")
+SOURCE_WORDS = ("passage", "chunk", "document", "contain", "section", "report says", "retrieved", "source")
 
 
 def check_claims(texts, problem, seen):

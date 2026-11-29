@@ -300,6 +300,8 @@ ok("the same phrase quoted from the answer key (not said to be in a passage) -> 
 ok("a phrase really in a passage -> fine", check_claims(['The passage contains "Net income $112,010".'], prob, []) == [])
 ok("a phrase nowhere at all -> flagged", check_claims(['The report says "record buybacks".'], prob, [])[0]["quote"]
    == "record buybacks")
+ok("generic source word 'retrieved' triggers the strict check",
+   [f["quote"] for f in check_claims(['The retrieved text says "sharp rise".'], prob, [])] == ["sharp rise"])
 ok("a quote from a file the model read counts as seen", check_claims(['config.yaml contains "final_top_k: 6"'], prob,
    ["config.yaml lines 1-3:\n    2  final_top_k: 6"]) == [])
 ok("private _passages are never sent to the model", "Note 3 - Earnings" not in json.dumps(FakeClient([]).requests)
