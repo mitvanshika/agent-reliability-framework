@@ -1,0 +1,95 @@
+{
+  "scenario_id": "fdd_q21",
+  "question": "Did Apple's Services revenue grow faster than its iPhone revenue between FY2024 and FY2025?",
+  "category": "trend",
+  "answer": "Yes. Services revenue grew from $96,169 million [S1] to $109,158 million [S2], a $12,989 million increase (~13.5%) [S1][S2]. iPhone revenue grew from $201,183 million [S3] to $209,586 million [S4], a $8,403 million increase (~4.2%) [S3][S4]. Services grew faster [S1][S2][S3][S4].",
+  "tools_used": [],
+  "tool_outputs": [
+    "Services, fiscal year 2024: $96,169 million (from Apple's income statement)",
+    "Services, fiscal year 2025: $109,158 million (from Apple's income statement)",
+    "iPhone, fiscal year 2024: $201,183 million (from Apple's income statement)",
+    "iPhone, fiscal year 2025: $209,586 million (from Apple's income statement)"
+  ],
+  "retries_needed": 0,
+  "timestamp": "20261129_091914",
+  "error": null,
+  "error_type": null,
+  "experiment": "trial_fdd_exp_01_top_k3_fdd_q23_keep_gain_11290919",
+  "latency_s": 84.718,
+  "usage": {
+    "input_tokens": 1680,
+    "output_tokens": 3385,
+    "total_tokens": 5065
+  },
+  "usage_source": "target",
+  "llm_calls": [
+    {
+      "label": "chunk_grades",
+      "model": "openai/gpt-oss-20b",
+      "input_tokens": 1066,
+      "output_tokens": 291,
+      "total_tokens": 1357,
+      "seconds": 1.326,
+      "started_at": 76.382
+    },
+    {
+      "label": "grounded_answer",
+      "model": "openai/gpt-oss-120b",
+      "input_tokens": 614,
+      "output_tokens": 3094,
+      "total_tokens": 3708,
+      "seconds": 7.003,
+      "started_at": 77.709
+    }
+  ],
+  "messages": null,
+  "trajectory": [
+    {
+      "type": "tool",
+      "name": "retrieve",
+      "args": {
+        "query": "Did Apple's Services revenue grow faster than its iPhone revenue between FY2024 and FY2025?",
+        "strategy": "original"
+      },
+      "output": "chunks: AAPL-10-K-FY2025-0178, AAPL-10-K-FY2025-0182, AAPL-10-K-FY2025-0185, AAPL-10-K-FY2025-0188, AAPL-10-K-FY2025-0263",
+      "note": "0 of 5 relevant (mean relevance 0.00); 4 of 4 database facts relevant",
+      "retrieval_attempt": 1,
+      "started_at": 0.255,
+      "latency_s": 76.127,
+      "error": null,
+      "index": 0
+    },
+    {
+      "type": "llm",
+      "name": "openai/gpt-oss-20b",
+      "label": "chunk_grades",
+      "tool_calls": [],
+      "output": "",
+      "tokens": {
+        "input": 1066,
+        "output": 291,
+        "total": 1357
+      },
+      "started_at": 76.382,
+      "latency_s": 1.326,
+      "error": null,
+      "index": 1
+    },
+    {
+      "type": "llm",
+      "name": "openai/gpt-oss-120b",
+      "label": "grounded_answer",
+      "tool_calls": [],
+      "output": "",
+      "tokens": {
+        "input": 614,
+        "output": 3094,
+        "total": 3708
+      },
+      "started_at": 77.709,
+      "latency_s": 7.003,
+      "error": null,
+      "index": 2
+    }
+  ]
+}

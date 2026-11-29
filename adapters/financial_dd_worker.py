@@ -16,6 +16,7 @@ standard library only): nothing else from this repo.
 
 import hashlib
 import json
+import os
 import subprocess
 import sys
 import time
@@ -28,6 +29,15 @@ for stream in (sys.stdin, PROTOCOL):
 from dd.config import PROJECT_ROOT, Config, get_config  # noqa: E402
 from dd.generation import answer  # noqa: E402
 from dd.structured import describe_fact  # noqa: E402
+
+import dd as _dd  # noqa: E402
+
+_copy = os.environ.get("ARF_SOURCE_OVERRIDE")
+_where = getattr(_dd, "__file__", None) or next(iter(getattr(_dd, "__path__", [])), "")
+if _copy and not os.path.realpath(_where).startswith(os.path.realpath(_copy) + os.sep):
+    # a code fix is being tested on a copy: running the original would test nothing, so refuse
+    sys.stderr.write(f"ARF_SOURCE_OVERRIDE is {_copy}, but dd was imported from {_where}\n")
+    sys.exit(3)
 
 import financial_dd_steps  # noqa: E402  (same folder, standard library only)
 import token_meter  # noqa: E402  (this file's folder is on sys.path: dd's Groq calls get counted)

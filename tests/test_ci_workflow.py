@@ -93,12 +93,16 @@ def find_bash():
     candidates = [os.path.join(r, *sub) for r in roots if r
                   for sub in (("Git", "bin", "bash.exe"), ("Programs", "Git", "bin", "bash.exe"))]
     found = shutil.which("bash")
-    if found and "system32" not in found.lower():
+    if found and not any(x in found.lower() for x in ("system32", "windowsapps")):
         candidates.insert(0, found)
     for c in candidates:
         if os.path.isfile(c):
             try:
-                if subprocess.run([c, "-c", "echo ok"], capture_output=True, text=True, timeout=20).stdout.strip() == "ok":
+                # Must be Git Bash (MSYS), which runs on Windows itself. WSL's bash (System32 or the
+                # WindowsApps alias) runs inside Linux: it can't open C:\... paths and doesn't get this
+                # process's environment variables, so these checks would fail for the wrong reason.
+                kind = subprocess.run([c, "-c", "uname -s"], capture_output=True, text=True, timeout=20).stdout.strip()
+                if kind.upper().startswith(("MINGW", "MSYS", "CYGWIN")):
                     return c
             except (OSError, subprocess.SubprocessError):
                 pass
@@ -114,7 +118,8 @@ def run_key_step(key):
     out_f, sum_f = os.path.join(tmp, "out"), os.path.join(tmp, "summary")
     open(out_f, "w").close()
     open(sum_f, "w").close()
-    env = {**os.environ, "GROQ_API_KEY": key, "GITHUB_OUTPUT": out_f, "GITHUB_STEP_SUMMARY": sum_f}
+    fwd = (lambda x: x.replace("\\", "/")) if os.name == "nt" else (lambda x: x)   # Git Bash reads C:/... reliably
+    env = {**os.environ, "GROQ_API_KEY": key, "GITHUB_OUTPUT": fwd(out_f), "GITHUB_STEP_SUMMARY": fwd(sum_f)}
     r = subprocess.run([bash, "-e", "-c", script], env=env, capture_output=True, text=True)
     return r, open(out_f).read(), open(sum_f).read()
 
@@ -128,7 +133,8 @@ if bash:
     r, out, summary = run_key_step("gsk_dummy")
     ok("with key: available=true, no notice", r.returncode == 0 and out.strip() == "available=true" and "::notice" not in r.stdout)
 else:
-    print("  SKIP  no usable bash (on Windows: install Git for Windows to run these; GitHub's CI runs them on Linux)")
+    print("  SKIP  no Git Bash found (WSL's bash can't run these; install Git for Windows to run them locally; "
+          "GitHub's CI runs them on Linux)")
 
 print("experiment_pipeline.py --summary-md:")
 import compare  # noqa: E402

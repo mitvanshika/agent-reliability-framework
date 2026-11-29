@@ -264,6 +264,51 @@ async function openRun(runId) {
       <div class="cause"><b>${esc(x.scenario_id)}: ${esc(x.cause)}</b>
         <div class="dim">${esc(x.evidence)}</div><div>next: ${esc(x.suggestion)}</div></div>`).join('');
   }
+  const trialHtml = t => {
+    if (!t) return '<div class="dim">not tested yet (python suggest_fixes.py &lt;run&gt; --test)</div>';
+    if (t.status !== 'done') return `<div class="dim">test: ${esc(t.status)}${t.why ? ': ' + esc(t.why) : ''}</div>`;
+    const rows = Object.entries(t.per_question || {}).map(([q, v]) =>
+      `<tr><td class="mono">${esc(q)}</td><td class="dim">${esc(v.role)}</td><td class="num">${num(v.baseline, 1)}</td><td class="num">${num(v.tested, 1)}</td><td class="num">${num(v.trial, 1)}</td></tr>`).join('');
+    const tok = t.tokens || {};
+    return `<div style="margin-top:6px"><b>tested: <span class="${t.result === 'works' ? 'up' : t.result === 'partly' ? '' : 'down'}">${esc(t.result)}</span></b>
+      <span class="dim">(${esc(t.run_dir || '')}${t.reused ? ', reused' : ''})</span>
+      <table><thead><tr><th>question</th><th>role</th><th>baseline</th><th>tested run</th><th>with this option</th></tr></thead><tbody>${rows}</tbody></table>
+      <div class="dim">tokens on these questions: baseline ${tokens(tok.baseline)}, tested run ${tokens(tok.tested)}, with this option ${tokens(tok.trial)}${t.gain_kept_pct != null ? ` (keeps ${t.gain_kept_pct}% of the saving)` : ''}</div></div>`;
+  };
+  const sg = d.suggestions;
+  if (sg && (sg.items || []).length) {
+    html += `<h2 style="margin-top:18px">Suggested fixes <span class="dim">(${esc(sg.model)}; nothing was applied, the owner chooses)</span></h2>` +
+      (sg.patterns || []).map(pt => `<div class="dim">Pattern: ${esc(pt.cause)} on ${esc(pt.scenario_ids.join(', '))}: one fix could help all of them.</div>`).join('') +
+      sg.items.map(it => {
+        const s = it.suggestion || {}, p = it.problem || {};
+        const tags = [`<span class="badge">${esc(it.status)}</span>`, s.confidence ? `<span class="badge">confidence ${esc(s.confidence)}</span>` : '',
+                      p.maybe_noise ? '<span class="badge warnb">maybe noise: also moved in the A/A test</span>' : ''].join(' ');
+        const checks = (s.claim_check || []).map(c => `<div class="down">check: "${esc(c.quote)}" ${esc(c.why)}</div>`).join('') +
+                       (s.missing ? `<div class="down">missing: ${esc(s.missing)}</div>` : '');
+        const opts = (s.options || []).map((o, i) => {
+          const pc = o.patch_check;
+          return `<div style="margin:8px 0 0 12px"><b>Option ${i + 1} (${esc(o.kind)}): ${esc(o.title)}</b>
+            <span class="dim">${esc(o.change_type)} &middot; confidence ${esc(o.confidence)}${o.confidence_note ? ' (' + esc(o.confidence_note) + ')' : ''}</span>
+            ${o.setting_change ? `<div><b>setting:</b> ${esc(o.setting_change)}</div>` : ''}
+            ${o.expected_quality ? `<div><b>quality:</b> ${esc(o.expected_quality)}</div>` : ''}
+            ${o.expected_cost ? `<div><b>cost:</b> ${esc(o.expected_cost)}</div>` : ''}
+            ${(o.evidence || []).length ? `<ul>${o.evidence.map(e => `<li class="dim">${esc(e)}</li>`).join('')}</ul>` : ''}
+            ${o.patch ? `<div><b>patch</b> <span class="${pc && pc.fits ? 'up' : 'down'}">${pc ? (pc.fits ? 'fits the current code' : 'does not fit: ' + esc(pc.why)) : ''}</span></div><pre>${esc(o.patch)}</pre>` : ''}
+            ${trialHtml(o.trial)}</div>`;
+        }).join('');
+        const rec = it.recommended || null;
+        return `<div class="cause"><b>${esc(s.title || p.title)}</b> ${tags}
+          ${rec ? `<div class="${rec.option != null ? 'up' : 'dim'}"><b>${rec.option != null ? 'Recommended after testing' : 'No recommendation yet'}:</b> ${esc(rec.why)}</div>` : ''}
+          <div class="dim">${esc(p.title)} &middot; ${esc((p.scenario_ids || []).join(', '))}</div>
+          ${s.confidence_note ? `<div class="dim">confidence ${esc(s.confidence_note)}</div>` : ''}
+          ${s.what_is_wrong ? `<p>${esc(s.what_is_wrong)}</p>` : `<p class="dim">${esc(it.reason || '')}</p>`}
+          ${(s.evidence || []).length ? `<ul>${s.evidence.map(e => `<li class="dim">${esc(e)}</li>`).join('')}</ul>` : ''}
+          ${checks}${opts}
+          ${s.how_to_check ? `<div style="margin-top:6px"><b>how to check:</b> ${esc(s.how_to_check)}</div>` : ''}
+          ${s.risks ? `<div class="dim"><b>risks:</b> ${esc(s.risks)}</div>` : ''}
+          <div class="dim mono">${esc(it.steps)} model calls &middot; ${tokens(it.tokens)} tokens &middot; read: ${esc((it.files_read || []).join(', ') || 'nothing')}</div></div>`;
+      }).join('');
+  }
   if ((d.scenarios || []).length) {
     html += '<h2 style="margin-top:18px">Step timelines</h2><div class="steps-list">' + d.scenarios.map(s =>
       `<a class="mono steplink" href="/runs/${encodeURIComponent(d.run_id)}/${encodeURIComponent(s.scenario_id)}">${esc(s.scenario_id)}

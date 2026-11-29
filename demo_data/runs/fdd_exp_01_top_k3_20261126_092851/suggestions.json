@@ -1,0 +1,529 @@
+{
+ "items": [
+  {
+   "problem": {
+    "id": "drop:fdd_q11",
+    "target": "financial_dd",
+    "run": "fdd_exp_01_top_k3_20261126_092851",
+    "kind": "drop",
+    "scenario_ids": [
+     "fdd_q11"
+    ],
+    "cause": "RAG (the change being tested)",
+    "title": "fdd_q11 got worse: RAG (the change being tested)",
+    "maybe_noise": true,
+    "evidence": {
+     "overall": {
+      "verdict": "NO REAL DIFFERENCE",
+      "what_changed": [
+       "settings.retrieval.final_top_k: (unset) -> 3"
+      ],
+      "questions": 29,
+      "worse": [
+       "fdd_q11",
+       "fdd_q23"
+      ],
+      "better": [
+       "fdd_q15",
+       "fdd_q25"
+      ],
+      "tokens_pct": -22.8,
+      "time_pct": -24.2,
+      "gain": "tokens -22.8%, time -24.2%",
+      "good_trade": true,
+      "reading": "Overall this change is a good trade: NO REAL DIFFERENCE in quality over 29 questions, and tokens -22.8%, time -24.2%. Keep it; fix the few questions that dipped without giving that up."
+     },
+     "question": "What risk does Apple disclose regarding natural disasters and its facilities?",
+     "answer_key": "Many of Apple's operations, retail stores, and supplier/contract manufacturer facilities are located in areas prone to earthquakes and other natural disasters, and climate change is increasing the frequency and intensity of extreme weather, which could disrupt operations.",
+     "found_only_in_baseline": {
+      "ids": [
+       "AAPL-10-K-FY2025-0067",
+       "AAPL-10-K-FY2025-0121",
+       "AAPL-10-K-FY2025-0148"
+      ],
+      "passages": []
+     },
+     "found_only_in_run": {
+      "ids": [],
+      "passages": []
+     },
+     "what_changed": [
+      "settings.retrieval.final_top_k: (unset) -> 3"
+     ],
+     "score": {
+      "baseline": 10.0,
+      "run": 9.02061855670103,
+      "band": 0.964,
+      "past_band_by": 0.015,
+      "borderline": true
+     },
+     "diagnosis": "the experiment changed retrieval (settings.retrieval.final_top_k) and correctness_gt -4; the passages found were still relevant, but context_relevance can't see a passage that is missing. final_score 10 -> 9.02062 (-0.9794); judge deltas: correctness_gt -4, completeness +0, groundedness +0, context_relevance +0",
+     "framework_hint": "compare the passages the baseline and this run found: if the baseline's had the missing fact, the retrieval change cut it; undo or soften it (e.g. a larger value), or keep it as a known cost/quality trade-off",
+     "baseline_answer": "Apple discloses that many of its operations, retail stores and facilities (and those of its suppliers) are located in areas prone to earthquakes and other natural disasters. [1] These natural disasters, which may be intensified by climate change, pose a risk of interruption to the Company’s facilities and business operations. [3]",
+     "run_answer": "Apple discloses that many of its operations, retail stores and facilities, as well as those of its suppliers and contract manufacturers, are located in areas prone to earthquakes and other natural disasters, which creates a risk of interruption to its facilities and business operations [1].",
+     "baseline_judges": {
+      "correctness_gt": {
+       "score": 10,
+       "reason": "The output includes all required facts: it states that many Apple operations, retail stores and supplier facilities are in areas prone to earthquakes and other natural disasters, notes that climate change may intensify these events, and explains the risk of interruption to facilities and business op..."
+      },
+      "completeness": {
+       "score": 10,
+       "reason": "The input asks for the risk Apple discloses about natural disasters and its facilities. The output correctly states that many of Apple's operations, retail stores, and supplier facilities are located in areas prone to earthquakes and other natural disasters, notes that climate change may intensify t..."
+      },
+      "groundedness": {
+       "score": 10,
+       "reason": "All specific statements in the output are directly supported by the provided source material: the presence of many operations and supplier facilities in earthquake‑prone areas, the link to climate‑change‑driven intensification of natural disasters, and the resulting risk of operational interruption ..."
+      },
+      "context_relevance": {
+       "score": 10,
+       "reason": "The retrieved excerpts directly state that Apple’s operations, retail stores, and supplier/manufacturer facilities are located in areas prone to earthquakes and other natural disasters, and that climate change is increasing the frequency and intensity of such events, which could disrupt operations. ..."
+      }
+     },
+     "run_judges": {
+      "correctness_gt": {
+       "score": 6,
+       "reason": "The answer correctly states that many of Apple's operations, retail stores, and supplier/contract manufacturer facilities are in areas prone to earthquakes and other natural disasters, matching the first part of the reference. However, it omits the second required fact that climate change is increas..."
+      },
+      "completeness": {
+       "score": 10,
+       "reason": "The input contains a single request asking for the risk Apple discloses about natural disasters and its facilities. The system's output correctly states that Apple discloses many of its operations, retail stores, and supplier/contract manufacturer facilities are located in areas prone to earthquakes..."
+      },
+      "groundedness": {
+       "score": 10,
+       "reason": "The output restates the source material: the source explicitly says many of Apple’s operations, retail stores, facilities, and those of its suppliers and contract manufacturers are in locations prone to earthquakes and other natural disasters, implying a risk of interruption. No extra unsupported de..."
+      },
+      "context_relevance": {
+       "score": 10,
+       "reason": "The retrieved excerpts directly mention Apple’s risk that many of its operations, retail stores, and supplier facilities are located in areas prone to earthquakes and other natural disasters, and that climate change may increase the frequency and intensity of such events, potentially disrupting oper..."
+      }
+     },
+     "baseline_steps": [
+      "#0 tool retrieve({\"query\": \"What risk does Apple disclose regarding natural disasters and its facilities?\", \"strategy\": \"original\"}) -> 3 of 6 relevant (mean relevance 0.42)",
+      "#1 llm chunk_grades (1796 tokens)",
+      "#2 llm grounded_answer (2538 tokens)"
+     ],
+     "run_steps": [
+      "#0 tool retrieve({\"query\": \"What risk does Apple disclose regarding natural disasters and its facilities?\", \"strategy\": \"original\"}) -> 3 of 3 relevant (mean relevance 0.67)",
+      "#1 llm chunk_grades (1234 tokens)",
+      "#2 llm grounded_answer (1680 tokens)"
+     ],
+     "same_cause_elsewhere": [
+      "fdd_q23"
+     ]
+    }
+   },
+   "status": "suggested",
+   "suggestion": {
+    "confidence": "low",
+    "evidence": [
+     "config.yaml line 57 contains \"final_top_k: 6\" (default setting)【1†L48-L58】",
+     "overall.what_changed lists \"settings.retrieval.final_top_k: (unset) -> 3\" showing the experiment lowered the value",
+     "run_judges.correctness_gt score dropped because the answer omitted the climate‑change fact"
+    ],
+    "how_to_check": "Re‑run the experiment on questions fdd_q11 and fdd_q23 with the proposed setting and verify that the answer now includes the climate‑change fact and that correctness_gt returns 10.",
+    "options": [
+     {
+      "change_type": "setting",
+      "confidence": "low",
+      "expected_cost": "Slightly more tokens than the current 3‑passage run but still ~30% fewer than the baseline 6‑passage run.",
+      "expected_quality": "Restores the missing climate‑change passage, raising correctness_gt back to 10 for the affected questions.",
+      "kind": "keep_gain",
+      "questions": [
+       "fdd_q11",
+       "fdd_q23"
+      ],
+      "settings": {
+       "retrieval": {
+        "final_top_k": 4
+       }
+      },
+      "title": "Increase final_top_k to 4 (keep gain)",
+      "confidence_note": "lowered from medium: this question also moved in an A/A test (nothing changed), so the drop may be chance"
+     },
+     {
+      "change_type": "setting",
+      "confidence": "low",
+      "expected_cost": "No token or time savings; same cost as the baseline run.",
+      "expected_quality": "Fully restores baseline quality (correctness_gt 10) for all questions.",
+      "kind": "undo",
+      "questions": [
+       "fdd_q11",
+       "fdd_q23"
+      ],
+      "settings": {
+       "retrieval": {
+        "final_top_k": 6
+       }
+      },
+      "title": "Undo the change – revert to default final_top_k = 6",
+      "confidence_note": "lowered from high: this question also moved in an A/A test (nothing changed), so the drop may be chance"
+     }
+    ],
+    "risks": "Increasing final_top_k may raise token usage modestly; setting it too high could erode the overall token/time savings.",
+    "title": "final_top_k too low cuts out climate‑change fact",
+    "what_is_wrong": "Reducing retrieval.final_top_k from the default 6 to 3 removes a passage that mentions climate change intensifying natural‑disaster risk, causing a drop in correctness for fdd_q11 (and fdd_q23).",
+    "confidence_note": "lowered from medium: this question also moved in an A/A test (nothing changed), so the drop may be chance",
+    "claim_check": []
+   },
+   "reason": null,
+   "steps": 3,
+   "tokens": 14568,
+   "files_read": [
+    "Financial-Due-Diligence/config.yaml:1-80"
+   ],
+   "patch_check": null,
+   "models": [
+    "groq:openai/gpt-oss-120b"
+   ],
+   "recommended": {
+    "option": null,
+    "why": "no option has been tested yet (run with --test)"
+   }
+  },
+  {
+   "problem": {
+    "id": "drop:fdd_q23",
+    "target": "financial_dd",
+    "run": "fdd_exp_01_top_k3_20261126_092851",
+    "kind": "drop",
+    "scenario_ids": [
+     "fdd_q23"
+    ],
+    "cause": "RAG (the change being tested)",
+    "title": "fdd_q23 got worse: RAG (the change being tested)",
+    "maybe_noise": false,
+    "evidence": {
+     "overall": {
+      "verdict": "NO REAL DIFFERENCE",
+      "what_changed": [
+       "settings.retrieval.final_top_k: (unset) -> 3"
+      ],
+      "questions": 29,
+      "worse": [
+       "fdd_q11",
+       "fdd_q23"
+      ],
+      "better": [
+       "fdd_q15",
+       "fdd_q25"
+      ],
+      "tokens_pct": -22.8,
+      "time_pct": -24.2,
+      "gain": "tokens -22.8%, time -24.2%",
+      "good_trade": true,
+      "reading": "Overall this change is a good trade: NO REAL DIFFERENCE in quality over 29 questions, and tokens -22.8%, time -24.2%. Keep it; fix the few questions that dipped without giving that up."
+     },
+     "question": "What was the 3-year trend (FY2023-FY2025) in Apple's diluted EPS?",
+     "answer_key": "$6.13 (FY2023) -> $6.08 (FY2024, slight dip) -> $7.46 (FY2025, sharp rise). Follows the same pattern as net income, amplified by a shrinking share count from buybacks.",
+     "found_only_in_baseline": {
+      "ids": [
+       "AAPL-10-K-FY2025-0171",
+       "AAPL-10-K-FY2025-0241",
+       "AAPL-10-K-FY2025-0265"
+      ],
+      "passages": [
+       "Note 3 - Earnings Per Share\nThe following table shows the computation of basic and diluted earnings per share for 2025, 2024 and 2023 (net income in millions and shares in thousands):\n2025 | 2024 | 2023\nNumerator:\nNet income | $112,010 | $93,736 | $96,995\nDenominator:\nWeighted-average basic shares outstanding | 14,948,500 | 15,343,783 | 15,744,231\nEffect of dilutive share-based awards | 56,197 | 6..."
+      ]
+     },
+     "found_only_in_run": {
+      "ids": [],
+      "passages": []
+     },
+     "what_changed": [
+      "settings.retrieval.final_top_k: (unset) -> 3"
+     ],
+     "score": {
+      "baseline": 10.0,
+      "run": 9.372654155495978,
+      "band": 0.5,
+      "past_band_by": 0.127,
+      "borderline": true
+     },
+     "diagnosis": "the experiment changed retrieval (settings.retrieval.final_top_k) and correctness_gt -3; the passages found were still relevant, but context_relevance can't see a passage that is missing. final_score 10 -> 9.37265 (-0.6273); judge deltas: correctness_gt -3, completeness +0, groundedness +0, context_relevance +0",
+     "framework_hint": "compare the passages the baseline and this run found: if the baseline's had the missing fact, the retrieval change cut it; undo or soften it (e.g. a larger value), or keep it as a known cost/quality trade-off",
+     "baseline_answer": "Apple's diluted EPS was $6.13 per share in FY2023 [S1], $6.08 per share in FY2024 [S2], and $7.46 per share in FY2025 [S3], indicating a slight decline from 2023 to 2024 and a substantial increase in 2025 [S1][S2][S3].",
+     "run_answer": "Apple’s diluted earnings per share were $6.13 per share in FY2023 [S1], $6.08 per share in FY2024 [S2], and $7.46 per share in FY2025 [S3], showing a slight decline from 2023 to 2024 followed by an increase in 2025.",
+     "baseline_judges": {
+      "correctness_gt": {
+       "score": 10,
+       "reason": "The output includes all required EPS figures ($6.13 FY2023, $6.08 FY2024, $7.46 FY2025) and correctly describes the trend (slight decline then sharp rise), matching the reference exactly with no contradictions or missing facts."
+      },
+      "completeness": {
+       "score": 10,
+       "reason": "The input asks for the 3‑year trend of Apple’s diluted EPS (FY2023‑FY2025). The system’s output supplies the exact diluted EPS figures for FY2023 ($6.13), FY2024 ($6.08), and FY2025 ($7.46) and correctly describes the trend (a slight dip then a sharp rise), matching the source data and reference ans..."
+      },
+      "groundedness": {
+       "score": 10,
+       "reason": "All specific numeric claims (diluted EPS values for FY2023, FY2024, FY2025) match the figures provided in the source material, and the trend description accurately reflects the change between those numbers."
+      },
+      "context_relevance": {
+       "score": 10,
+       "reason": "The retrieved excerpt includes a table and explicit values for diluted earnings per share for FY2023, FY2024, and FY2025, directly answering the 3‑year trend request. All necessary data are present and correctly cited."
+      }
+     },
+     "run_judges": {
+      "correctness_gt": {
+       "score": 7,
+       "reason": "The answer includes all three EPS figures and correctly notes the slight decline from FY2023 to FY2024 and the subsequent increase in FY2025, matching the core quantitative facts. However, it omits the qualitative description of the FY2025 rise as a \"sharp\" rise and does not mention the relationship..."
+      },
+      "completeness": {
+       "score": 10,
+       "reason": "The input asks for the 3‑year trend in Apple’s diluted EPS. This can be split into (1) the EPS values for FY2023‑FY2025 and (2) a description of the trend. The system’s answer correctly lists $6.13 (2023), $6.08 (2024), $7.46 (2025) matching the source material, and accurately notes the slight decli..."
+      },
+      "groundedness": {
+       "score": 10,
+       "reason": "All specific numeric claims (FY2023 $6.13, FY2024 $6.08, FY2025 $7.46) are directly present in the source material, and the qualitative trend description accurately reflects those numbers. No unsupported information is introduced."
+      },
+      "context_relevance": {
+       "score": 10,
+       "reason": "The retrieved material includes the diluted earnings per share for FY2023, FY2024, and FY2025, exactly the data needed to describe the three‑year trend, matching the reference answer. No relevant information is missing."
+      }
+     },
+     "baseline_steps": [
+      "#0 tool retrieve({\"query\": \"What was the 3-year trend (FY2023-FY2025) in Apple's diluted EPS?\", \"strategy\": \"original\"}) -> 1 of 6 relevant (mean relevance 0.20); 3 of 3 database facts relevant",
+      "#1 llm chunk_grades (1881 tokens)",
+      "#2 llm grounded_answer (2667 tokens)"
+     ],
+     "run_steps": [
+      "#0 tool retrieve({\"query\": \"What was the 3-year trend (FY2023-FY2025) in Apple's diluted EPS?\", \"strategy\": \"original\"}) -> 0 of 3 relevant (mean relevance 0.00); 3 of 3 database facts relevant",
+      "#1 llm chunk_grades (1422 tokens)",
+      "#2 llm grounded_answer (2616 tokens)"
+     ],
+     "same_cause_elsewhere": [
+      "fdd_q11"
+     ]
+    }
+   },
+   "status": "suggested",
+   "suggestion": {
+    "confidence": "medium",
+    "evidence": [
+     "evidence.run_steps shows 0 of 3 relevant passages retrieved (\"#0 tool retrieve... -> 0 of 3 relevant\")",
+     "evidence.baseline_steps shows 1 of 6 relevant passages retrieved (\"#0 tool retrieve... -> 1 of 6 relevant\")",
+     "evidence.what_changed lists settings.retrieval.final_top_k: (unset) -> 3",
+     "evidence.found_only_in_baseline contains the EPS table passage needed for the answer"
+    ],
+    "how_to_check": "Rerun the experiment with the proposed setting and verify that fdd_q23 (and fdd_q11) regain a correctness_gt score of 10, while overall token and time savings remain substantial.",
+    "options": [
+     {
+      "change_type": "setting",
+      "confidence": "medium",
+      "expected_cost": "Slight increase in tokens and time (still far below baseline), e.g., tokens ~ -15% vs baseline, time ~ -18% vs baseline.",
+      "expected_quality": "Restores the missing EPS passage, raising correctness_gt back to 10 for the affected questions.",
+      "kind": "keep_gain",
+      "questions": [
+       "fdd_q23",
+       "fdd_q11"
+      ],
+      "settings": {
+       "retrieval": {
+        "final_top_k": 5
+       }
+      },
+      "title": "Raise final_top_k to 5 (keep gain)",
+      "confidence_note": null,
+      "trial": {
+       "affected": [
+        "fdd_q23",
+        "fdd_q11"
+       ],
+       "controls": [
+        "fdd_q12",
+        "fdd_q21",
+        "fdd_q01"
+       ],
+       "questions": [
+        "fdd_q23",
+        "fdd_q11",
+        "fdd_q12",
+        "fdd_q21",
+        "fdd_q01"
+       ],
+       "how": "settings",
+       "status": "done",
+       "name": "trial_fdd_exp_01_top_k3_fdd_q23_keep_gain_11290919",
+       "experiment_file": "experiments/trial_fdd_exp_01_top_k3_fdd_q23_keep_gain_11290919.yaml",
+       "run_dir": "runs/trial_fdd_exp_01_top_k3_fdd_q23_keep_gain_11290919_20261129_091914",
+       "per_question": {
+        "fdd_q23": {
+         "baseline": 10.0,
+         "tested": 9.372654155495978,
+         "trial": 10.0,
+         "band": 0.5,
+         "role": "affected"
+        },
+        "fdd_q11": {
+         "baseline": 10.0,
+         "tested": 9.02061855670103,
+         "trial": 10.0,
+         "band": 0.964,
+         "role": "affected"
+        },
+        "fdd_q12": {
+         "baseline": 10.0,
+         "tested": 10.000000000000002,
+         "trial": 10.0,
+         "band": 0.5,
+         "role": "healthy"
+        },
+        "fdd_q21": {
+         "baseline": 9.999999999999998,
+         "tested": 10.0,
+         "trial": 10.0,
+         "band": 0.5,
+         "role": "healthy"
+        },
+        "fdd_q01": {
+         "baseline": 10.0,
+         "tested": 10.000000000000002,
+         "trial": 10.0,
+         "band": 0.5,
+         "role": "healthy"
+        }
+       },
+       "fixed": [
+        "fdd_q23",
+        "fdd_q11"
+       ],
+       "still_worse": [],
+       "broke": [],
+       "tokens": {
+        "baseline": 20942,
+        "tested": 15921,
+        "trial": 18706
+       },
+       "gain_kept_pct": 45,
+       "result": "works"
+      }
+     },
+     {
+      "change_type": "setting",
+      "confidence": "medium",
+      "expected_cost": "Loses the token and time savings achieved by the experiment.",
+      "expected_quality": "Fully restores baseline retrieval performance and correctness scores.",
+      "kind": "undo",
+      "questions": [
+       "fdd_q23",
+       "fdd_q11"
+      ],
+      "settings": {
+       "retrieval": {
+        "final_top_k": null
+       }
+      },
+      "title": "Undo the top_k reduction (revert to default/unset)",
+      "confidence_note": null,
+      "trial": {
+       "affected": [
+        "fdd_q23",
+        "fdd_q11"
+       ],
+       "controls": [
+        "fdd_q12",
+        "fdd_q21",
+        "fdd_q01"
+       ],
+       "questions": [
+        "fdd_q23",
+        "fdd_q11",
+        "fdd_q12",
+        "fdd_q21",
+        "fdd_q01"
+       ],
+       "how": "known",
+       "known": true,
+       "run_dir": "runs\\fdd_baseline_20261124_135240",
+       "why": "this is the baseline's own config, so the baseline run already is this test (no tokens spent)",
+       "per_question": {
+        "fdd_q23": {
+         "baseline": 10.0,
+         "tested": 9.372654155495978,
+         "trial": 10.0,
+         "band": 0.5,
+         "role": "affected"
+        },
+        "fdd_q11": {
+         "baseline": 10.0,
+         "tested": 9.02061855670103,
+         "trial": 10.0,
+         "band": 0.964,
+         "role": "affected"
+        },
+        "fdd_q12": {
+         "baseline": 10.0,
+         "tested": 10.000000000000002,
+         "trial": 10.0,
+         "band": 0.5,
+         "role": "healthy"
+        },
+        "fdd_q21": {
+         "baseline": 9.999999999999998,
+         "tested": 10.0,
+         "trial": 9.999999999999998,
+         "band": 0.5,
+         "role": "healthy"
+        },
+        "fdd_q01": {
+         "baseline": 10.0,
+         "tested": 10.000000000000002,
+         "trial": 10.0,
+         "band": 0.5,
+         "role": "healthy"
+        }
+       },
+       "fixed": [
+        "fdd_q23",
+        "fdd_q11"
+       ],
+       "still_worse": [],
+       "broke": [],
+       "tokens": {
+        "baseline": 20942,
+        "tested": 15921,
+        "trial": 20942
+       },
+       "gain_kept_pct": 0,
+       "result": "works",
+       "status": "done"
+      }
+     }
+    ],
+    "risks": "Increasing top_k may reduce the overall token and time savings, but setting it to 5 retains most of the efficiency gain while fixing the specific quality drop.",
+    "title": "Increase retrieval final_top_k to capture missing EPS passage",
+    "what_is_wrong": "Reducing final_top_k to 3 caused the system to miss the key passage describing Apple’s diluted EPS trend, leading to a correctness drop for fdd_q23 (and fdd_q11). The retrieved set had 0 of 3 relevant passages, whereas the baseline with a higher top_k found the needed passage.",
+    "confidence_note": null,
+    "claim_check": []
+   },
+   "reason": null,
+   "steps": 1,
+   "tokens": 4576,
+   "files_read": [],
+   "patch_check": null,
+   "models": [
+    "groq:openai/gpt-oss-120b"
+   ],
+   "recommended": {
+    "option": 0,
+    "why": "option 1 (keep_gain) works: fixed fdd_q23, fdd_q11, no healthy question broke, keeps 45% of the token saving"
+   }
+  }
+ ],
+ "run": "fdd_exp_01_top_k3_20261126_092851",
+ "target": "financial_dd",
+ "model": "openai/gpt-oss-120b",
+ "skipped": [],
+ "folders": [
+  "C:\\Users\\mitva\\Projects\\agent-reliability-framework",
+  "C:\\Users\\mitva\\Projects\\Financial-Due-Diligence"
+ ],
+ "updated_at": "2026-11-29T09:32:09",
+ "patterns": [
+  {
+   "cause": "RAG (the change being tested)",
+   "scenario_ids": [
+    "fdd_q11",
+    "fdd_q23"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,95 @@
+{
+  "scenario_id": "fdd_q23",
+  "question": "What was the 3-year trend (FY2023-FY2025) in Apple's diluted EPS?",
+  "category": "trend",
+  "answer": "Apple’s diluted earnings per share were $6.13 per share in FY2023 [S1], $6.08 per share in FY2024 [S2], and $7.46 per share in FY2025 [S3], showing a slight decline from 2023 to 2024 and a notable increase in 2025.",
+  "tools_used": [],
+  "tool_outputs": [
+    "Note 3 - Earnings Per Share\nThe following table shows the computation of basic and diluted earnings per share for 2025, 2024 and 2023 (net income in millions and shares in thousands):\n2025 | 2024 | 2023\nNumerator:\nNet income | $112,010 | $93,736 | $96,995\nDenominator:\nWeighted-average basic shares outstanding | 14,948,500 | 15,343,783 | 15,744,231\nEffect of dilutive share-based awards | 56,197 | 64,312 | 68,316\nWeighted-average diluted shares | 15,004,697 | 15,408,095 | 15,812,547\nBasic earnings per share | $7.49 | $6.11 | $6.16\nDiluted earnings per share | $7.46 | $6.08 | $6.13",
+    "Diluted (in dollars per share), fiscal year 2023: $6.13 per share (from Apple's income statement)",
+    "Diluted (in dollars per share), fiscal year 2024: $6.08 per share (from Apple's income statement)",
+    "Diluted (in dollars per share), fiscal year 2025: $7.46 per share (from Apple's income statement)"
+  ],
+  "retries_needed": 0,
+  "timestamp": "20261129_091914",
+  "error": null,
+  "error_type": null,
+  "experiment": "trial_fdd_exp_01_top_k3_fdd_q23_keep_gain_11290919",
+  "latency_s": 108.353,
+  "usage": {
+    "input_tokens": 2283,
+    "output_tokens": 1002,
+    "total_tokens": 3285
+  },
+  "usage_source": "target",
+  "llm_calls": [
+    {
+      "label": "chunk_grades",
+      "model": "openai/gpt-oss-20b",
+      "input_tokens": 1465,
+      "output_tokens": 248,
+      "total_tokens": 1713,
+      "seconds": 1.389,
+      "started_at": 104.889
+    },
+    {
+      "label": "grounded_answer",
+      "model": "openai/gpt-oss-120b",
+      "input_tokens": 818,
+      "output_tokens": 754,
+      "total_tokens": 1572,
+      "seconds": 2.066,
+      "started_at": 106.278
+    }
+  ],
+  "messages": null,
+  "trajectory": [
+    {
+      "type": "tool",
+      "name": "retrieve",
+      "args": {
+        "query": "What was the 3-year trend (FY2023-FY2025) in Apple's diluted EPS?",
+        "strategy": "original"
+      },
+      "output": "chunks: AAPL-10-K-FY2025-0171, AAPL-10-K-FY2025-0223, AAPL-10-K-FY2025-0265, AAPL-10-K-FY2025-0320, AAPL-10-K-FY2025-0343",
+      "note": "1 of 5 relevant (mean relevance 0.20); 3 of 3 database facts relevant",
+      "retrieval_attempt": 1,
+      "started_at": 0.134,
+      "latency_s": 104.755,
+      "error": null,
+      "index": 0
+    },
+    {
+      "type": "llm",
+      "name": "openai/gpt-oss-20b",
+      "label": "chunk_grades",
+      "tool_calls": [],
+      "output": "",
+      "tokens": {
+        "input": 1465,
+        "output": 248,
+        "total": 1713
+      },
+      "started_at": 104.889,
+      "latency_s": 1.389,
+      "error": null,
+      "index": 1
+    },
+    {
+      "type": "llm",
+      "name": "openai/gpt-oss-120b",
+      "label": "grounded_answer",
+      "tool_calls": [],
+      "output": "",
+      "tokens": {
+        "input": 818,
+        "output": 754,
+        "total": 1572
+      },
+      "started_at": 106.278,
+      "latency_s": 2.066,
+      "error": null,
+      "index": 2
+    }
+  ]
+}

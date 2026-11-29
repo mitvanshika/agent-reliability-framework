@@ -1,0 +1,431 @@
+{
+  "run_dir": "runs/trial_fdd_exp_01_top_k3_fdd_q23_keep_gain_11290919_20261129_091914",
+  "experiment": "trial_fdd_exp_01_top_k3_fdd_q23_keep_gain_11290919",
+  "target": "financial_dd",
+  "baseline_file": "baselines\\financial_dd.json",
+  "baseline_experiment": "fdd_baseline",
+  "baseline_run_dir": "runs/fdd_baseline_20261124_135240",
+  "config_diff": [
+    "settings.retrieval.final_top_k: (unset) -> 5"
+  ],
+  "noise_bands": "noise\\financial_dd_noise.json (from_runs mode, 2 runs; floor 0.5, default 1.0 if a scenario is missing)",
+  "judge_set": {
+    "name": "generic_v2",
+    "llm_judges": [
+      "correctness_gt",
+      "completeness",
+      "groundedness",
+      "context_relevance"
+    ],
+    "checks": [],
+    "versions": {
+      "correctness_gt": "generic",
+      "completeness": "generic_v2",
+      "groundedness": "generic",
+      "tool_efficiency": "generic",
+      "context_relevance": "generic"
+    },
+    "not_applicable": [
+      "tool_efficiency",
+      "tool_match"
+    ],
+    "judge_model": "openai/gpt-oss-120b"
+  },
+  "system_changes": [],
+  "alpha": 0.05,
+  "pairs": 5,
+  "per_judge": {
+    "correctness_gt": {
+      "baseline_mean": 10.0,
+      "run_mean": 10.0,
+      "delta": 0.0,
+      "n": 5,
+      "in_final_score": true
+    },
+    "completeness": {
+      "baseline_mean": 10.0,
+      "run_mean": 10.0,
+      "delta": 0.0,
+      "n": 5,
+      "in_final_score": true
+    },
+    "groundedness": {
+      "baseline_mean": 10.0,
+      "run_mean": 10.0,
+      "delta": 0.0,
+      "n": 5,
+      "in_final_score": true
+    },
+    "context_relevance": {
+      "baseline_mean": 10.0,
+      "run_mean": 10.0,
+      "delta": 0.0,
+      "n": 5,
+      "in_final_score": true
+    }
+  },
+  "rows": [
+    {
+      "scenario_id": "fdd_q01",
+      "baseline_score": 10.0,
+      "run_score": 10.0,
+      "delta": 0.0,
+      "band": 0.5,
+      "direction": "same",
+      "baseline_passed": true,
+      "run_passed": true,
+      "flip": null,
+      "judges_moved": [],
+      "notes": [],
+      "judge_deltas": {
+        "correctness_gt": 0,
+        "completeness": 0,
+        "groundedness": 0,
+        "context_relevance": 0
+      },
+      "baseline_judges": {
+        "correctness_gt": 10,
+        "completeness": 10,
+        "groundedness": 10,
+        "context_relevance": 10
+      },
+      "run_judges": {
+        "correctness_gt": 10,
+        "completeness": 10,
+        "groundedness": 10,
+        "context_relevance": 10
+      },
+      "baseline_error_type": null,
+      "run_error_type": null,
+      "run_error": null,
+      "run_disagreement": false,
+      "run_low_confidence": [],
+      "baseline_disagreement": false,
+      "baseline_low_confidence": []
+    },
+    {
+      "scenario_id": "fdd_q11",
+      "baseline_score": 10.0,
+      "run_score": 10.0,
+      "delta": 0.0,
+      "band": 0.964,
+      "direction": "same",
+      "baseline_passed": true,
+      "run_passed": true,
+      "flip": null,
+      "judges_moved": [],
+      "notes": [],
+      "judge_deltas": {
+        "correctness_gt": 0,
+        "completeness": 0,
+        "groundedness": 0,
+        "context_relevance": 0
+      },
+      "baseline_judges": {
+        "correctness_gt": 10,
+        "completeness": 10,
+        "groundedness": 10,
+        "context_relevance": 10
+      },
+      "run_judges": {
+        "correctness_gt": 10,
+        "completeness": 10,
+        "groundedness": 10,
+        "context_relevance": 10
+      },
+      "baseline_error_type": null,
+      "run_error_type": null,
+      "run_error": null,
+      "run_disagreement": false,
+      "run_low_confidence": [],
+      "baseline_disagreement": false,
+      "baseline_low_confidence": []
+    },
+    {
+      "scenario_id": "fdd_q12",
+      "baseline_score": 10.0,
+      "run_score": 10.0,
+      "delta": 0.0,
+      "band": 0.5,
+      "direction": "same",
+      "baseline_passed": true,
+      "run_passed": true,
+      "flip": null,
+      "judges_moved": [],
+      "notes": [],
+      "judge_deltas": {
+        "correctness_gt": 0,
+        "completeness": 0,
+        "groundedness": 0,
+        "context_relevance": 0
+      },
+      "baseline_judges": {
+        "correctness_gt": 10,
+        "completeness": 10,
+        "groundedness": 10,
+        "context_relevance": 10
+      },
+      "run_judges": {
+        "correctness_gt": 10,
+        "completeness": 10,
+        "groundedness": 10,
+        "context_relevance": 10
+      },
+      "baseline_error_type": null,
+      "run_error_type": null,
+      "run_error": null,
+      "run_disagreement": false,
+      "run_low_confidence": [],
+      "baseline_disagreement": false,
+      "baseline_low_confidence": []
+    },
+    {
+      "scenario_id": "fdd_q21",
+      "baseline_score": 9.999999999999998,
+      "run_score": 10.0,
+      "delta": 0.0,
+      "band": 0.5,
+      "direction": "same",
+      "baseline_passed": true,
+      "run_passed": true,
+      "flip": null,
+      "judges_moved": [],
+      "notes": [],
+      "judge_deltas": {
+        "correctness_gt": 0,
+        "completeness": 0,
+        "groundedness": 0,
+        "context_relevance": 0
+      },
+      "baseline_judges": {
+        "correctness_gt": 10,
+        "completeness": 10,
+        "groundedness": 10,
+        "context_relevance": 10
+      },
+      "run_judges": {
+        "correctness_gt": 10,
+        "completeness": 10,
+        "groundedness": 10,
+        "context_relevance": 10
+      },
+      "baseline_error_type": null,
+      "run_error_type": null,
+      "run_error": null,
+      "run_disagreement": false,
+      "run_low_confidence": [],
+      "baseline_disagreement": false,
+      "baseline_low_confidence": []
+    },
+    {
+      "scenario_id": "fdd_q23",
+      "baseline_score": 10.0,
+      "run_score": 10.0,
+      "delta": 0.0,
+      "band": 0.5,
+      "direction": "same",
+      "baseline_passed": true,
+      "run_passed": true,
+      "flip": null,
+      "judges_moved": [],
+      "notes": [],
+      "judge_deltas": {
+        "correctness_gt": 0,
+        "completeness": 0,
+        "groundedness": 0,
+        "context_relevance": 0
+      },
+      "baseline_judges": {
+        "correctness_gt": 10,
+        "completeness": 10,
+        "groundedness": 10,
+        "context_relevance": 10
+      },
+      "run_judges": {
+        "correctness_gt": 10,
+        "completeness": 10,
+        "groundedness": 10,
+        "context_relevance": 10
+      },
+      "baseline_error_type": null,
+      "run_error_type": null,
+      "run_error": null,
+      "run_disagreement": false,
+      "run_low_confidence": [],
+      "baseline_disagreement": false,
+      "baseline_low_confidence": []
+    }
+  ],
+  "missing_in_run": [
+    "fdd_q02",
+    "fdd_q03",
+    "fdd_q04",
+    "fdd_q05",
+    "fdd_q06",
+    "fdd_q07",
+    "fdd_q08",
+    "fdd_q09",
+    "fdd_q10",
+    "fdd_q13",
+    "fdd_q14",
+    "fdd_q15",
+    "fdd_q16",
+    "fdd_q17",
+    "fdd_q18",
+    "fdd_q19",
+    "fdd_q20",
+    "fdd_q22",
+    "fdd_q24",
+    "fdd_q25",
+    "fdd_q26",
+    "fdd_q27",
+    "fdd_q28",
+    "fdd_q29"
+  ],
+  "missing_in_baseline": [],
+  "excluded": [],
+  "counts": {
+    "up": 0,
+    "down": 0,
+    "same": 5
+  },
+  "down": [],
+  "up": [],
+  "flips": {
+    "pass_to_fail": 0,
+    "fail_to_pass": 0
+  },
+  "mcnemar": {
+    "b_pass_to_fail": 0,
+    "c_fail_to_pass": 0,
+    "p": 1.0,
+    "verdict": "NO REAL DIFFERENCE"
+  },
+  "wilcoxon": {
+    "n_nonzero": 0,
+    "median_diff": 0.0,
+    "p": 1.0,
+    "verdict": "NO REAL DIFFERENCE",
+    "note": "all differences are 0"
+  },
+  "verdict": "NO REAL DIFFERENCE",
+  "verdict_reason": "McNemar -> NO REAL DIFFERENCE (p=1.0000); Wilcoxon -> NO REAL DIFFERENCE (p=1.0000)",
+  "resources": {
+    "total_tokens": {
+      "baseline": 20942,
+      "run": 18706,
+      "delta": -2236,
+      "pct": -10.7
+    },
+    "latency_mean_s": {
+      "baseline": 27.915,
+      "run": 126.038,
+      "delta": 98.123,
+      "pct": 351.5
+    },
+    "latency_p95_s": {
+      "baseline": 46.326,
+      "run": 287.216,
+      "delta": 240.89,
+      "pct": 520.0
+    },
+    "agent_errors": {
+      "baseline": 0,
+      "run": 0,
+      "delta": 0,
+      "pct": null
+    },
+    "estimated_cost_usd": {
+      "baseline": null,
+      "run": null,
+      "delta": null,
+      "pct": null
+    },
+    "errors_by_type": {},
+    "scenarios": 5
+  },
+  "question_costs": {
+    "per_question": [
+      {
+        "scenario_id": "fdd_q01",
+        "baseline_tokens": 3824,
+        "run_tokens": 3850,
+        "delta": 26,
+        "pct": 0.7,
+        "baseline_calls": 2,
+        "run_calls": 2,
+        "baseline_score": 10.0,
+        "run_score": 10.0,
+        "score_direction": "same",
+        "flip": null
+      },
+      {
+        "scenario_id": "fdd_q11",
+        "baseline_tokens": 4334,
+        "run_tokens": 3267,
+        "delta": -1067,
+        "pct": -24.6,
+        "baseline_calls": 2,
+        "run_calls": 2,
+        "baseline_score": 10.0,
+        "run_score": 10.0,
+        "score_direction": "same",
+        "flip": null
+      },
+      {
+        "scenario_id": "fdd_q12",
+        "baseline_tokens": 4216,
+        "run_tokens": 3239,
+        "delta": -977,
+        "pct": -23.2,
+        "baseline_calls": 2,
+        "run_calls": 2,
+        "baseline_score": 10.0,
+        "run_score": 10.0,
+        "score_direction": "same",
+        "flip": null
+      },
+      {
+        "scenario_id": "fdd_q21",
+        "baseline_tokens": 4020,
+        "run_tokens": 5065,
+        "delta": 1045,
+        "pct": 26.0,
+        "baseline_calls": 2,
+        "run_calls": 2,
+        "baseline_score": 9.999999999999998,
+        "run_score": 10.0,
+        "score_direction": "same",
+        "flip": null
+      },
+      {
+        "scenario_id": "fdd_q23",
+        "baseline_tokens": 4548,
+        "run_tokens": 3285,
+        "delta": -1263,
+        "pct": -27.8,
+        "baseline_calls": 2,
+        "run_calls": 2,
+        "baseline_score": 10.0,
+        "run_score": 10.0,
+        "score_direction": "same",
+        "flip": null
+      }
+    ],
+    "costliest": [
+      "fdd_q21",
+      "fdd_q01",
+      "fdd_q23",
+      "fdd_q11",
+      "fdd_q12"
+    ],
+    "biggest_changes": [
+      "fdd_q23",
+      "fdd_q11",
+      "fdd_q21",
+      "fdd_q12",
+      "fdd_q01"
+    ],
+    "unknown": []
+  }
+}

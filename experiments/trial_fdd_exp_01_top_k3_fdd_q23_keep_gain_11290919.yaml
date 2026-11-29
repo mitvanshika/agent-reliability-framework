@@ -1,0 +1,7 @@
+# Written by suggest_fixes.py --test: a suggested option, tested on top of the experiment it fixes.
+name: trial_fdd_exp_01_top_k3_fdd_q23_keep_gain_11290919
+extends: fdd_exp_01_top_k3
+description: 'TRIAL of a suggested fix (keep_gain): Raise final_top_k to 5 (keep gain)'
+settings:
+  retrieval:
+    final_top_k: 5

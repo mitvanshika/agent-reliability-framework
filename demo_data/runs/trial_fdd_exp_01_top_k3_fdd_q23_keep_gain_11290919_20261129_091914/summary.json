@@ -1,0 +1,60 @@
+{
+  "experiment": "trial_fdd_exp_01_top_k3_fdd_q23_keep_gain_11290919",
+  "run_dir": "runs/trial_fdd_exp_01_top_k3_fdd_q23_keep_gain_11290919_20261129_091914",
+  "parent": "fdd_exp_01_top_k3",
+  "changes_vs_parent": [
+    "settings.retrieval.final_top_k: 3 -> 5"
+  ],
+  "what_changed": "settings.retrieval.final_top_k: 3 -> 5   (vs fdd_exp_01_top_k3)",
+  "scenarios": 5,
+  "threshold": 7.0,
+  "passed": 5,
+  "pass_rate": 1.0,
+  "scored": 5,
+  "mean_final_score": 10.0,
+  "judge_set": {
+    "name": "generic_v2",
+    "llm_judges": [
+      "correctness_gt",
+      "completeness",
+      "groundedness",
+      "context_relevance"
+    ],
+    "checks": [],
+    "versions": {
+      "correctness_gt": "generic",
+      "completeness": "generic_v2",
+      "groundedness": "generic",
+      "tool_efficiency": "generic",
+      "context_relevance": "generic"
+    },
+    "not_applicable": [
+      "tool_efficiency",
+      "tool_match"
+    ],
+    "judge_model": "openai/gpt-oss-120b"
+  },
+  "per_judge_mean": {
+    "correctness_gt": 10.0,
+    "completeness": 10.0,
+    "groundedness": 10.0,
+    "context_relevance": 10.0
+  },
+  "per_judge_na": {},
+  "tool_match_mean": null,
+  "correctness_fallbacks": [],
+  "not_judged": [],
+  "judge_errors": [],
+  "agent_errors": 0,
+  "errors_by_type": {},
+  "tokens": {
+    "input_tokens": 10956,
+    "output_tokens": 7750,
+    "total_tokens": 18706
+  },
+  "scenarios_with_usage": 5,
+  "latency_mean_s": 126.038,
+  "latency_p95_s": 287.216,
+  "estimated_cost_usd": null,
+  "cost_note": "no pricing.yaml: tokens only"
+}
