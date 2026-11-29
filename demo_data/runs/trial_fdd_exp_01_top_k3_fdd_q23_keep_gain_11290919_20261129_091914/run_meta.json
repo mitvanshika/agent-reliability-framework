@@ -1,0 +1,136 @@
+{
+  "experiment": "trial_fdd_exp_01_top_k3_fdd_q23_keep_gain_11290919",
+  "description": "TRIAL of a suggested fix (keep_gain): Raise final_top_k to 5 (keep gain)",
+  "experiment_file": "C:\\Users\\mitva\\Projects\\agent-reliability-framework\\experiments\\trial_fdd_exp_01_top_k3_fdd_q23_keep_gain_11290919.yaml",
+  "parent": "fdd_exp_01_top_k3",
+  "chain": [
+    "fdd_baseline",
+    "fdd_exp_01_top_k3",
+    "trial_fdd_exp_01_top_k3_fdd_q23_keep_gain_11290919"
+  ],
+  "changes_vs_parent": [
+    "settings.retrieval.final_top_k: 3 -> 5"
+  ],
+  "resolved_config": {
+    "target": "financial_dd",
+    "settings": {
+      "retrieval": {
+        "final_top_k": 5
+      }
+    }
+  },
+  "target_function": "adapters.financial_dd.run",
+  "accepts_settings": true,
+  "git": {
+    "commit": "d7dae3fc2a5cf3c77df2a9b147d409d9944aea03",
+    "dirty": true,
+    "changed_files": 13
+  },
+  "timestamp": "20261129_091914",
+  "python": "3.11.9",
+  "scenario_ids": [
+    "fdd_q01",
+    "fdd_q11",
+    "fdd_q12",
+    "fdd_q21",
+    "fdd_q23"
+  ],
+  "scenario_dir": "scenarios_fdd",
+  "suite": "main",
+  "status": "complete",
+  "system": {
+    "system": "financial_dd",
+    "git": {
+      "commit": "acf96edd22bc2d2ac4826e946a3978d391837b1e",
+      "dirty": false,
+      "changed_files": [],
+      "untracked_files": 0
+    },
+    "config_hash": "2af67ac392a3",
+    "effective_config": {
+      "company": {
+        "ticker": "AAPL",
+        "form": "10-K",
+        "year": 2025,
+        "slug": "apple",
+        "name": "Apple Inc."
+      },
+      "chunking": {
+        "target_chars": 900,
+        "overlap_chars": 150,
+        "min_chars": 120,
+        "max_chars": 2000,
+        "table_max_chars": 1000,
+        "exclude_items": [
+          "Item 15"
+        ]
+      },
+      "embedding": {
+        "model": "BAAI/bge-small-en-v1.5",
+        "dim": 384,
+        "batch_size": 32,
+        "query_prefix": "Represent this sentence for searching relevant passages: "
+      },
+      "vector_store": {
+        "collection": "filings",
+        "distance": "Cosine"
+      },
+      "retrieval": {
+        "vector_top_k": 30,
+        "bm25_top_k": 30,
+        "rrf_k": 60,
+        "rerank_candidates": 25,
+        "final_top_k": 5,
+        "keep_if_both_top": 5
+      },
+      "reranker": {
+        "model": "BAAI/bge-reranker-large",
+        "batch_size": 16
+      },
+      "self_healing": {
+        "max_attempts": 3,
+        "relevance_threshold": 0.5,
+        "min_relevant_chunks": 2,
+        "strong_chunk_threshold": 0.8,
+        "give_up_below": 0.2,
+        "stagnation_jaccard": 0.9,
+        "batch_grading": true
+      },
+      "generation": {
+        "model": "openai/gpt-oss-120b",
+        "max_tokens": 4000,
+        "effort": "high",
+        "temperature": 0.0,
+        "utility_model": "openai/gpt-oss-20b",
+        "utility_max_tokens": 2000,
+        "utility_effort": "low",
+        "base_url": "https://api.groq.com/openai/v1",
+        "max_retries": 5
+      },
+      "confidence": {
+        "weights": {
+          "hybrid_agreement": 0.3,
+          "rerank_strength": 0.45,
+          "loop_cleanliness": 0.25
+        },
+        "bands": {
+          "high": 0.7,
+          "medium": 0.45
+        }
+      }
+    }
+  },
+  "totals": {
+    "scenarios": 5,
+    "scenarios_with_usage": 5,
+    "input_tokens": 10956,
+    "output_tokens": 7750,
+    "total_tokens": 18706,
+    "latency_mean_s": 126.038,
+    "latency_p95_s": 287.216,
+    "errors": 0,
+    "errors_by_type": {},
+    "estimated_cost_usd": null,
+    "cost_note": "no pricing.yaml: tokens only"
+  }
+}

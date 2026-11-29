@@ -1,6 +1,6 @@
 {
-  "created": "2026-11-26T13:23:33",
-  "git_commit": "9832dac",
+  "created": "2026-11-29T10:28:36",
+  "git_commit": "89c235b",
   "runs": [
     "baseline_20261106_101645",
     "baseline_20261106_101856",
@@ -9,7 +9,8 @@
     "fdd_baseline_20261124_135240",
     "fdd_baseline_20261124_154652",
     "fdd_exp_01_top_k3_20261126_092851",
-    "summarizer_baseline_20261109_111741"
+    "summarizer_baseline_20261109_111741",
+    "trial_fdd_exp_01_top_k3_fdd_q23_keep_gain_11290919_20261129_091914"
   ],
   "note": "snapshot for DEMO_MODE=1; rebuild with python make_demo_data.py"
 }

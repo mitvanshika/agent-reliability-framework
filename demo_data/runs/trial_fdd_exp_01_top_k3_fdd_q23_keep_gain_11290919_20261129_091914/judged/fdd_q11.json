@@ -1,0 +1,153 @@
+{
+  "scenario_id": "fdd_q11",
+  "question": "What risk does Apple disclose regarding natural disasters and its facilities?",
+  "category": "narrative_comprehension",
+  "answer": "Apple discloses that many of its operations, retail stores and facilities (and those of its suppliers) are located in areas prone to earthquakes and other natural disasters, and that such events\u2014exacerbated by climate change\u2014pose a risk of interruption to its facilities and business operations. [1]",
+  "tools_used": [],
+  "tool_outputs": [
+    "Many of the Company\u2019s operations, retail stores and facilities, as well as critical business operations of the Company\u2019s suppliers and contract manufacturers, are in locations that are prone to earthquakes and other natural disasters. Global climate change is resulting in certain types of natural disasters and extreme weather occurring more frequently or with more intense effects. In addition, the Company\u2019s and its suppliers\u2019 operations, retail stores and facilities are subject to the risk of interruption by fire, power shortages, nuclear power plant accidents and other industrial accidents, terrorist attacks and other hostile acts, ransomware and other cybersecurity attacks, labor disputes, public health issues and other events beyond the Company\u2019s control.",
+    "The Company and its global supply chain are dependent on complex information technology systems and are exposed to information technology system failures or network disruptions caused by natural disasters, accidents, power disruptions, telecommunications failures, acts of terrorism or war, computer viruses, physical or electronic break-ins, ransomware or other cybersecurity incidents, or other events or disruptions. System upgrades, redundancy and other continuity measures may be ineffective or inadequate, and the Company\u2019s or its vendors\u2019 business continuity and disaster recovery planning may not be sufficient for all eventualities. Such failures or disruptions can adversely impact the Company\u2019s business by, among other things, preventing access to the Company\u2019s online services, interfering with customer transactions or impeding the manufacturing and shipping of the Company\u2019s products."
+  ],
+  "retries_needed": 0,
+  "timestamp": "20261129_091914",
+  "error": null,
+  "error_type": null,
+  "experiment": "trial_fdd_exp_01_top_k3_fdd_q23_keep_gain_11290919",
+  "latency_s": 86.86,
+  "usage": {
+    "input_tokens": 2076,
+    "output_tokens": 1191,
+    "total_tokens": 3267
+  },
+  "usage_source": "target",
+  "llm_calls": [
+    {
+      "label": "chunk_grades",
+      "model": "openai/gpt-oss-20b",
+      "input_tokens": 1278,
+      "output_tokens": 326,
+      "total_tokens": 1604,
+      "seconds": 2.924,
+      "started_at": 80.922
+    },
+    {
+      "label": "grounded_answer",
+      "model": "openai/gpt-oss-120b",
+      "input_tokens": 798,
+      "output_tokens": 865,
+      "total_tokens": 1663,
+      "seconds": 3.003,
+      "started_at": 83.846
+    }
+  ],
+  "messages": null,
+  "trajectory": [
+    {
+      "type": "tool",
+      "name": "retrieve",
+      "args": {
+        "query": "What risk does Apple disclose regarding natural disasters and its facilities?",
+        "strategy": "original"
+      },
+      "output": "chunks: AAPL-10-K-FY2025-0033, AAPL-10-K-FY2025-0039, AAPL-10-K-FY2025-0067, AAPL-10-K-FY2025-0083, AAPL-10-K-FY2025-0121",
+      "note": "2 of 5 relevant (mean relevance 0.34)",
+      "retrieval_attempt": 1,
+      "started_at": 0.02,
+      "latency_s": 80.902,
+      "error": null,
+      "index": 0
+    },
+    {
+      "type": "llm",
+      "name": "openai/gpt-oss-20b",
+      "label": "chunk_grades",
+      "tool_calls": [],
+      "output": "",
+      "tokens": {
+        "input": 1278,
+        "output": 326,
+        "total": 1604
+      },
+      "started_at": 80.922,
+      "latency_s": 2.924,
+      "error": null,
+      "index": 1
+    },
+    {
+      "type": "llm",
+      "name": "openai/gpt-oss-120b",
+      "label": "grounded_answer",
+      "tool_calls": [],
+      "output": "",
+      "tokens": {
+        "input": 798,
+        "output": 865,
+        "total": 1663
+      },
+      "started_at": 83.846,
+      "latency_s": 3.003,
+      "error": null,
+      "index": 2
+    }
+  ],
+  "final_score": 10.0,
+  "disagreement": false,
+  "low_confidence_judges": [],
+  "na_judges": [
+    "tool_efficiency",
+    "tool_match"
+  ],
+  "correctness_gt_result": {
+    "score": 10,
+    "reason": "The output includes all required facts: it states that many of Apple's operations, retail stores, and supplier facilities are in areas prone to earthquakes and other natural disasters, and notes that climate change is increasing the frequency/intensity of extreme weather, posing a risk of disruption. No contradictory or extraneous claims are present.",
+    "confidence": 0.99,
+    "mode": "answer_key"
+  },
+  "completeness_result": {
+    "score": 10,
+    "reason": "The input contains a single request to state the risk Apple discloses about natural disasters and its facilities. The system's output correctly cites that many Apple operations, retail stores, and supplier facilities are in earthquake\u2011prone areas, that climate change increases frequency/intensity of extreme weather, and that these conditions pose a risk of interruption to facilities and business operations, matching both the source material and the reference answer. No part of the request was omitted or fabricated.",
+    "confidence": 0.99
+  },
+  "groundedness_result": {
+    "score": 10,
+    "reason": "All specific statements in the output are directly supported by the provided source material: the location of operations in disaster\u2011prone areas, the impact of climate change on disaster frequency/intensity, and the resulting risk of interruption to facilities and business operations are all mentioned in the source text.",
+    "confidence": 0.98
+  },
+  "context_relevance_result": {
+    "score": 10,
+    "reason": "The retrieved passages directly state that Apple\u2019s operations, retail stores and supplier/contract manufacturer facilities are located in areas prone to earthquakes and other natural disasters, and that climate change is increasing the frequency and intensity of such events, which could disrupt operations. This fully addresses the risk asked about.",
+    "confidence": 0.97
+  },
+  "tool_efficiency_result": {
+    "na": true,
+    "reason": "not applicable to this target (targets.yaml judges)"
+  },
+  "tool_match_result": {
+    "na": true,
+    "reason": "not applicable to this target (targets.yaml judges)"
+  },
+  "answer_key_hash": "6a9d86d979aa",
+  "judge_error": null,
+  "judge_set": {
+    "name": "generic_v2",
+    "llm_judges": [
+      "correctness_gt",
+      "completeness",
+      "groundedness",
+      "context_relevance"
+    ],
+    "checks": [],
+    "versions": {
+      "correctness_gt": "generic",
+      "completeness": "generic_v2",
+      "groundedness": "generic",
+      "tool_efficiency": "generic",
+      "context_relevance": "generic"
+    },
+    "not_applicable": [
+      "tool_efficiency",
+      "tool_match"
+    ],
+    "judge_model": "openai/gpt-oss-120b"
+  }
+}

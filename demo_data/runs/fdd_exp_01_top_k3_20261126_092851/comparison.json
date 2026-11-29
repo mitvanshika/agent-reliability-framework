@@ -6,7 +6,6 @@
   "baseline_experiment": "fdd_baseline",
   "baseline_run_dir": "runs/fdd_baseline_20261124_135240",
   "config_diff": [
-    "settings: {} -> (unset)",
     "settings.retrieval.final_top_k: (unset) -> 3"
   ],
   "noise_bands": "noise\\financial_dd_noise.json (from_runs mode, 2 runs; floor 0.5, default 1.0 if a scenario is missing)",
@@ -1643,17 +1642,17 @@
   "diagnosis": [
     {
       "scenario_id": "fdd_q11",
-      "cause": "PROMPT (used info badly)",
-      "evidence": "context was fine, but correctness_gt -4. final_score 10 -> 9.02062 (-0.9794); judge deltas: correctness_gt -4, completeness +0, groundedness +0, context_relevance +0",
-      "suggestion": "try a prompt change: 'answer only from the most relevant source material, and repeat exact numbers, dates and statuses'",
-      "setting": "prompt"
+      "cause": "RAG (the change being tested)",
+      "evidence": "the experiment changed retrieval (settings.retrieval.final_top_k) and correctness_gt -4; the passages found were still relevant, but context_relevance can't see a passage that is missing. final_score 10 -> 9.02062 (-0.9794); judge deltas: correctness_gt -4, completeness +0, groundedness +0, context_relevance +0",
+      "suggestion": "compare the passages the baseline and this run found: if the baseline's had the missing fact, the retrieval change cut it; undo or soften it (e.g. a larger value), or keep it as a known cost/quality trade-off",
+      "setting": "retrieval"
     },
     {
       "scenario_id": "fdd_q23",
-      "cause": "PROMPT (used info badly)",
-      "evidence": "context was fine, but correctness_gt -3. final_score 10 -> 9.37265 (-0.6273); judge deltas: correctness_gt -3, completeness +0, groundedness +0, context_relevance +0",
-      "suggestion": "try a prompt change: 'answer only from the most relevant source material, and repeat exact numbers, dates and statuses'",
-      "setting": "prompt"
+      "cause": "RAG (the change being tested)",
+      "evidence": "the experiment changed retrieval (settings.retrieval.final_top_k) and correctness_gt -3; the passages found were still relevant, but context_relevance can't see a passage that is missing. final_score 10 -> 9.37265 (-0.6273); judge deltas: correctness_gt -3, completeness +0, groundedness +0, context_relevance +0",
+      "suggestion": "compare the passages the baseline and this run found: if the baseline's had the missing fact, the retrieval change cut it; undo or soften it (e.g. a larger value), or keep it as a known cost/quality trade-off",
+      "setting": "retrieval"
     }
   ]
 }

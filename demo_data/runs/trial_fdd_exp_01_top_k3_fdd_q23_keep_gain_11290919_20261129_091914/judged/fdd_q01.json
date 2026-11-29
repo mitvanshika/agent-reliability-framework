@@ -1,0 +1,153 @@
+{
+  "scenario_id": "fdd_q01",
+  "question": "What was Apple's net income for FY2025?",
+  "category": "numeric_lookup",
+  "answer": "$112,010 million [S1]",
+  "tools_used": [],
+  "tool_outputs": [
+    "CONSOLIDATED STATEMENTS OF OPERATIONS\n(In millions, except number of shares, which are reflected in thousands, and per-share amounts)\nYears ended\nSeptember 27, | September 28, | September 30,\n2025 | 2024 | 2023\nCost of sales:\nProducts | 194,116 | 185,233 | 189,282\nServices | 26,844 | 25,119 | 24,855\nTotal cost of sales | 220,960 | 210,352 | 214,137\nGross margin | 195,201 | 180,683 | 169,148\nOperating expenses:\nResearch and development | 34,550 | 31,370 | 29,915\nSelling, general and administrative | 27,601 | 26,097 | 24,932\nTotal operating expenses | 62,151 | 57,467 | 54,847\nOperating income | 133,050 | 123,216 | 114,301\nOther income/(expense), net | (321) | 269 | (565)\nIncome before provision for income taxes | 132,729 | 123,485 | 113,736\nProvision for income taxes | 20,719 | 29,749 | 16,741\nNet income | $112,010 | $93,736 | $96,995\nEarnings per share:\nBasic | $7.49 | $6.11 | $6.16\nDiluted | $7.46 | $6.08 | $6.13",
+    "Net income, fiscal year 2025: $112,010 million (from Apple's income statement)"
+  ],
+  "retries_needed": 0,
+  "timestamp": "20261129_091914",
+  "error": null,
+  "error_type": null,
+  "experiment": "trial_fdd_exp_01_top_k3_fdd_q23_keep_gain_11290919",
+  "latency_s": 287.216,
+  "usage": {
+    "input_tokens": 2617,
+    "output_tokens": 1233,
+    "total_tokens": 3850
+  },
+  "usage_source": "target",
+  "llm_calls": [
+    {
+      "label": "chunk_grades",
+      "model": "openai/gpt-oss-20b",
+      "input_tokens": 1747,
+      "output_tokens": 215,
+      "total_tokens": 1962,
+      "seconds": 1.355,
+      "started_at": 282.994
+    },
+    {
+      "label": "grounded_answer",
+      "model": "openai/gpt-oss-120b",
+      "input_tokens": 870,
+      "output_tokens": 1018,
+      "total_tokens": 1888,
+      "seconds": 2.533,
+      "started_at": 284.35
+    }
+  ],
+  "messages": null,
+  "trajectory": [
+    {
+      "type": "tool",
+      "name": "retrieve",
+      "args": {
+        "query": "What was Apple's net income for FY2025?",
+        "strategy": "original"
+      },
+      "output": "chunks: AAPL-10-K-FY2025-0184, AAPL-10-K-FY2025-0222, AAPL-10-K-FY2025-0262, AAPL-10-K-FY2025-0263, AAPL-10-K-FY2025-0343",
+      "note": "1 of 5 relevant (mean relevance 0.20); 1 of 1 database facts relevant",
+      "retrieval_attempt": 1,
+      "started_at": 3.224,
+      "latency_s": 279.675,
+      "error": null,
+      "index": 0
+    },
+    {
+      "type": "llm",
+      "name": "openai/gpt-oss-20b",
+      "label": "chunk_grades",
+      "tool_calls": [],
+      "output": "",
+      "tokens": {
+        "input": 1747,
+        "output": 215,
+        "total": 1962
+      },
+      "started_at": 282.994,
+      "latency_s": 1.355,
+      "error": null,
+      "index": 1
+    },
+    {
+      "type": "llm",
+      "name": "openai/gpt-oss-120b",
+      "label": "grounded_answer",
+      "tool_calls": [],
+      "output": "",
+      "tokens": {
+        "input": 870,
+        "output": 1018,
+        "total": 1888
+      },
+      "started_at": 284.35,
+      "latency_s": 2.533,
+      "error": null,
+      "index": 2
+    }
+  ],
+  "final_score": 10.0,
+  "disagreement": false,
+  "low_confidence_judges": [],
+  "na_judges": [
+    "tool_efficiency",
+    "tool_match"
+  ],
+  "correctness_gt_result": {
+    "score": 10,
+    "reason": "The system provided the exact net income figure ($112,010 million), which is equivalent to $112,010,000,000 as required by the reference. No contradictory or extraneous claims were made, and the citation placeholder is acceptable.",
+    "confidence": 0.99,
+    "mode": "answer_key"
+  },
+  "completeness_result": {
+    "score": 10,
+    "reason": "The only input part asks for Apple's FY2025 net income. The output provides $112,010 million, matching the source material and reference answer, and includes a citation. Hence the response is complete.",
+    "confidence": 0.99
+  },
+  "groundedness_result": {
+    "score": 10,
+    "reason": "The answer gives Apple's FY2025 net income as $112,010\u202fmillion, which exactly matches the Net income figure in the provided Consolidated Statements of Operations. All specific claims are directly supported by the source material.",
+    "confidence": 0.99
+  },
+  "context_relevance_result": {
+    "score": 10,
+    "reason": "The retrieved excerpt includes the Consolidated Statements of Operations for FY2025 and explicitly lists Net income as $112,010 million, directly answering the question about Apple's FY2025 net income.",
+    "confidence": 0.99
+  },
+  "tool_efficiency_result": {
+    "na": true,
+    "reason": "not applicable to this target (targets.yaml judges)"
+  },
+  "tool_match_result": {
+    "na": true,
+    "reason": "not applicable to this target (targets.yaml judges)"
+  },
+  "answer_key_hash": "8e554e1163e9",
+  "judge_error": null,
+  "judge_set": {
+    "name": "generic_v2",
+    "llm_judges": [
+      "correctness_gt",
+      "completeness",
+      "groundedness",
+      "context_relevance"
+    ],
+    "checks": [],
+    "versions": {
+      "correctness_gt": "generic",
+      "completeness": "generic_v2",
+      "groundedness": "generic",
+      "tool_efficiency": "generic",
+      "context_relevance": "generic"
+    },
+    "not_applicable": [
+      "tool_efficiency",
+      "tool_match"
+    ],
+    "judge_model": "openai/gpt-oss-120b"
+  }
+}
