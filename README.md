@@ -191,6 +191,7 @@ When the two tests disagree, the more cautious verdict wins. A crashed answer co
 | context_relevance dropped | RAG: retrieval fetched the wrong information |
 | context fine, correctness_gt / groundedness (or completeness) dropped, and the experiment changed retrieval | RAG (the change being tested): a needed passage may be missing. context_relevance only checks that what was found is relevant; it can't see what wasn't found |
 | ... and the experiment changed the model (model, temperature, effort) | MODEL (the change being tested) |
+| ... and the experiment changed any other setting (e.g. `self_healing.max_attempts`) | SETTING (the change being tested): that setting triggered the drop. A trigger, not a verdict: if it's a good trade, keep it and fix the loss another way |
 | context fine, correctness_gt / groundedness dropped (no retrieval or model change) | PROMPT: had the information, used it badly |
 | tool_efficiency / tool_match dropped | TOOL DESCRIPTIONS |
 | completeness dropped | PROMPT: missed part of the question |

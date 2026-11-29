@@ -18,6 +18,8 @@ question it picks the most likely cause, checking in this order:
      experiment changed retrieval   -> RAG (the change being tested)  a needed passage may be missing:
                                        context_relevance only sees what WAS found
      ... changed the model          -> MODEL (the change being tested)
+     ... changed any other setting  -> SETTING (the change being tested)  that setting triggered the
+                                       drop (not a verdict: if it's a good trade, keep it, fix the loss)
      ... otherwise                  -> PROMPT           had the info, used it badly
   6. tool_efficiency / tool_match dropped -> TOOL DESCRIPTIONS
   7. completeness dropped           -> PROMPT           missed part of the question
@@ -76,6 +78,9 @@ CAUSES = {
                                                    "soften it (e.g. a larger value), or keep it as a known cost/quality trade-off"),
     "MODEL (the change being tested)": ("model", "the model or its settings changed: compare the two answers; "
                                                  "undo the change for these questions or keep it as a known trade-off"),
+    "SETTING (the change being tested)": ("settings", "the setting this experiment changed triggered the drop: if the "
+                                                      "change is a good trade overall, keep it and fix these questions "
+                                                      "another way; undo or soften it only as a last resort"),
     "MEASUREMENT UNSURE": (None, "read the answer by hand; re-judge (judge_run.py) or calibrate noise before trusting it"),
     "UNCLEAR": (None, "open the run and baseline traces side by side and read them"),
 }
@@ -94,18 +99,24 @@ def _dropped(deltas, names):
 # not at the prompt. Matched on the changed setting's path (any system's own setting names).
 RETRIEVAL_WORDS = ("retriev", "top_k", "topk", "chunk", "search", "rerank", "embed", "index", "bm25", "passage", "k_")
 MODEL_WORDS = ("model", "temperature", "effort", "reasoning", "max_tokens", "top_p")
+# A changed prompt is PROMPT's business (the rules below already say so); any OTHER changed setting is
+# still the change being tested, whatever the system calls it (e.g. self_healing.max_attempts).
+PROMPT_WORDS = ("prompt", "docstring")
 
 
 def changed_areas(config_diff):
-    """{"retrieval": [paths], "model": [paths]} from a comparison's config_diff lines ("settings.a.b: x -> y")."""
+    """{"retrieval": [paths], "model": [paths], "other": [paths]} from a comparison's config_diff lines
+    ("settings.a.b: x -> y"). "other" = any changed setting that is neither retrieval, model nor prompt."""
     import overview
-    areas = {"retrieval": [], "model": []}
+    areas = {"retrieval": [], "model": [], "other": []}
     for line in overview.real_changes(config_diff):
         path = line.split(":", 1)[0].strip().lower()
         if any(w in path for w in RETRIEVAL_WORDS):
             areas["retrieval"].append(path)
         elif any(w in path.rsplit(".", 1)[-1] for w in MODEL_WORDS):
             areas["model"].append(path)
+        elif not any(w in path for w in PROMPT_WORDS):
+            areas["other"].append(path)
     return areas
 
 
@@ -158,6 +169,9 @@ def diagnose_row(row, config_diff=None) -> dict:
         if areas["model"]:
             return result("MODEL (the change being tested)",
                           f"the experiment changed the model ({', '.join(areas['model'])}) and {worse}")
+        if areas["other"]:
+            return result("SETTING (the change being tested)",
+                          f"the experiment changed {', '.join(areas['other'])} and {worse}")
     if context_fine and bad:
         why = "context was fine" if "context_relevance" in deltas else "no retrieval on either side"
         return result("PROMPT (used info badly)", f"{why}, but {', '.join(f'{n} {d:+g}' for n, d in bad.items())}")
@@ -253,6 +267,8 @@ def draft_experiment(diagnoses, comparison, experiments_dir=None, now=None):
                          "  prompt_addons: [injection_resistance, no_invention, scope]\n",
         "model": "  # TODO: undo or soften the model change being tested (e.g. back to the baseline's model)\n"
                  "  model: TODO\n",
+        "settings": "  # TODO: keep the setting change if it's a good trade and fix the loss another way,\n"
+                    "  # or soften it (a value between the baseline's and this run's)\n",
     }
     body = examples[setting] if comparison.get("target") == "configurable" else \
         f"  # TODO: change the setting that controls the {setting} of your system\n"
