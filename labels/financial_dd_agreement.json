@@ -1,0 +1,134 @@
+{
+  "target": "financial_dd",
+  "runs": [
+    "fdd_baseline_20261124_135240"
+  ],
+  "pass_threshold": 7.0,
+  "labelled": 29,
+  "to_label": 29,
+  "rows": 29,
+  "overall": {
+    "all": {
+      "n": 29,
+      "tp": 0,
+      "fn": 1,
+      "fp": 1,
+      "tn": 27,
+      "agreement": 0.9310344827586207,
+      "tpr": 0.0,
+      "tnr": 0.9642857142857143,
+      "kappa": -0.03571428571428869,
+      "human_fails": 1
+    },
+    "dev": {
+      "n": 15,
+      "tp": 0,
+      "fn": 0,
+      "fp": 1,
+      "tn": 14,
+      "agreement": 0.9333333333333333,
+      "tpr": null,
+      "tnr": 0.9333333333333333,
+      "kappa": 0.0,
+      "human_fails": 0
+    },
+    "test": {
+      "n": 14,
+      "tp": 0,
+      "fn": 1,
+      "fp": 0,
+      "tn": 13,
+      "agreement": 0.9285714285714286,
+      "tpr": 0.0,
+      "tnr": 1.0,
+      "kappa": 0.0,
+      "human_fails": 1
+    }
+  },
+  "per_judge": {
+    "completeness": {
+      "n": 29,
+      "tp": 0,
+      "fn": 1,
+      "fp": 1,
+      "tn": 27,
+      "agreement": 0.9310344827586207,
+      "tpr": 0.0,
+      "tnr": 0.9642857142857143,
+      "kappa": -0.03571428571428869,
+      "human_fails": 1
+    },
+    "context_relevance": {
+      "n": 25,
+      "tp": 0,
+      "fn": 1,
+      "fp": 0,
+      "tn": 24,
+      "agreement": 0.96,
+      "tpr": 0.0,
+      "tnr": 1.0,
+      "kappa": 0.0,
+      "human_fails": 1
+    },
+    "correctness_gt": {
+      "n": 29,
+      "tp": 1,
+      "fn": 0,
+      "fp": 4,
+      "tn": 24,
+      "agreement": 0.8620689655172413,
+      "tpr": 1.0,
+      "tnr": 0.8571428571428571,
+      "kappa": 0.29268292682926805,
+      "human_fails": 1
+    },
+    "groundedness": {
+      "n": 29,
+      "tp": 0,
+      "fn": 1,
+      "fp": 0,
+      "tn": 28,
+      "agreement": 0.9655172413793104,
+      "tpr": 0.0,
+      "tnr": 1.0,
+      "kappa": 0.0,
+      "human_fails": 1
+    }
+  },
+  "disagreements": [
+    {
+      "scenario_id": "fdd_q10",
+      "split": "dev",
+      "run": "fdd_baseline_20261124_135240",
+      "human": "pass",
+      "judge": "fail",
+      "final_score": 6.827027027027027,
+      "critique": "correct",
+      "question": "What cybersecurity-related risks does Apple describe in its filing?",
+      "answer": "Apple notes that its global supply chain and IT systems are exposed to failures or network disruptions caused by computer viruses, ransomware, physical or electronic break‑ins and other cybersecurity incidents, which could prevent access to online services or disrupt manufacturing and shipping [2]. It also warns that its security may be insufficient, leaving it vulnerable to hacking, ransomware attacks, employee error, malfeasance, system errors, faulty password management and social‑engineering schemes that could lead to unauthorized access [4]. The company experiences regular malicious attacks that target the confidentiality, integrity and availability of information, potentially disrupting operations, harming its reputation, attracting litigation, fines or penalties, and these attacks are expected to increase in frequency and sophistication [5]. Additionally, errors, bugs and vulnerabilities in its hardware, software, services or new technologies such as AI could be exploited by third parties, compromising user safety and security [6].",
+      "judge_reasons": {
+        "correctness_gt": "3: The answer mentions regular malicious attacks and potential reputational and legal harm, which aligns with part of the reference. However, it omits several required facts: it does not state that Apple is a higher‑value target because of its high profile, it does not mention security measures such as encryption and multifactor authentication, and it does not explicitly say Apple cannot guarantee absolute protection. Therefore, key elements of the reference are missing, resulting in a low score.",
+        "completeness": "6: The input can be split into seven distinct parts: (1) the enterprise risk management program statement, (2) exposure of IT systems and supply chain to failures and cyber incidents, (3) Audit Committee oversight of cybersecurity, (4) reference to Item 1A, (5) acknowledgement that security may be insufficient and vulnerable to hacking, ransomware, etc., (6) description of regular malicious attacks targeting confidentiality, integrity and availability, and (7) service‑quality issues, bugs and vulnerabilities that could be exploited. The system's output correctly addresses parts 2, 5, 6 and 7, providing details that match the source material and the reference answer. It does not mention the risk‑management program (part 1), the Audit Committee role (part 3), or the Item 1A reference (part 4). Therefore 4 of the 7 parts are handled completely, giving a share of 4/7 ≈ 0.57, which translates to a score of 6 out of 10.",
+        "groundedness": "10: All specific statements in the output are directly traceable to the provided source material, either verbatim or as accurate paraphrases. No unsupported facts or hallucinations are present.",
+        "context_relevance": "8: The retrieved passages list numerous cybersecurity risks Apple mentions—malicious attacks, ransomware, hacking, system failures, unauthorized access, supply‑chain vulnerabilities, and potential operational and reputational impacts—covering the core of what the question asks, though they omit some finer details like encryption or MFA specifics. Overall the material is highly relevant and sufficient to answer the query."
+      }
+    },
+    {
+      "scenario_id": "fdd_q18",
+      "split": "test",
+      "run": "fdd_baseline_20261124_135240",
+      "human": "fail",
+      "judge": "pass",
+      "final_score": 8.381215469613261,
+      "critique": "did not explain why the gap was there, was gave the info",
+      "question": "Apple's diluted EPS grew faster (22.7%) than its net income (19.5%) from FY2024 to FY2025. What explains the gap?",
+      "answer": "Apple’s diluted EPS rose faster because the diluted share count fell, reducing the denominator of EPS. Diluted shares dropped from 15,408,095 thousand in FY2024 to 15,004,697 thousand in FY2025 (a 2.6 % decline) and the effect of dilutive share‑based awards fell from 64,312 thousand to 56,197 thousand, which lowered the diluted share base. As a result EPS increased from $6.08 to $7.46 per share (22.7 %) while net income grew from $93,736 million to $112,010 million (19.5 %) [1].",
+      "judge_reasons": {
+        "correctness_gt": "6: The answer correctly states that diluted shares fell from about 15.41 bn to 15.00 bn (~2.6% decline) and links this to the faster EPS growth, matching the reference. However, it omits the key reference fact that the reduction was driven by Apple’s share‑repurchase program and the $90.711 bn buyback amount, which is required. No contradictory statements are present.",
+        "completeness": "10: The input asks why diluted EPS grew faster than net income. The system correctly explains that the diluted share count fell (from 15,408,095 k to 15,004,697 k, a 2.6% decline) and that the effect of dilutive share‑based awards also decreased, reducing the denominator and boosting EPS. These details are directly supported by the provided EPS tables. No required information was omitted, and the answer aligns with the reference explanation (share count reduction), even though it omits the buyback amount, which was not present in the source material. Hence the single input part is fully addressed.",
+        "groundedness": "10: All numerical claims (diluted share counts, effect of share‑based awards, EPS values, net income figures) match the tables provided. The percentage changes are straightforward calculations from those numbers, and the explanation that EPS rose faster due to a lower diluted share denominator follows directly from the observed decline in diluted shares. No unsupported facts are introduced.",
+        "context_relevance": "7: The retrieved material includes the diluted EPS figures and the weighted‑average diluted share counts for FY2024 and FY2025, showing a ~2.6% reduction in diluted shares. This data can be used to explain why EPS grew faster than net income (fewer shares increase EPS). However, it does not provide the explicit buyback amount or a direct narrative linking the share repurchase program to the EPS gap, so the explanation would need to be inferred rather than directly cited."
+      }
+    }
+  ]
+}
