@@ -277,7 +277,7 @@ def _pick_question(cfg, recs, noise, runs_dir, base_run):
 
 
 def tour(target, runs_dir="runs", baselines_dir="baselines", noise_dir="noise", config_dir=".",
-         targets=None):
+         targets=None, labels_dir="labels"):
     import target_config
     cfg = target_config.get(target, targets)
     threshold = cfg["pass_threshold"]
@@ -289,6 +289,9 @@ def tour(target, runs_dir="runs", baselines_dir="baselines", noise_dir="noise", 
     t = {"target": target, "title": cfg["title"] or target, "plain": cfg["about"] or cfg["description"],
          "threshold": threshold, "explain": EXPLAIN, "has_baseline": bool(base),
          "judges_used": [JUDGE_PLAIN.get(j, (j,))[0] for j in (cfg["judges"] or JUDGE_PLAIN)]}
+    # judges vs a human: written by judge_agreement.py from labels/<target>.jsonl, if anyone labelled answers
+    agree = _read_json(os.path.join(labels_dir, f"{target}_agreement.json")) or {}
+    t["human_check"] = ((agree.get("overall") or {}).get("all")) or None
 
     # 2. the test questions
     cats = {}
@@ -488,9 +491,17 @@ def questions(t):
             q = sp["costliest"][0]
             a += f"The most expensive question was {q['id']} ({q['tokens']:,} tokens, {q['calls']} calls)."
         qa.append(("Where do the tokens go?", a.strip()))
+    h = t.get("human_check")
+    if h and h.get("n"):
+        fails = h.get("human_fails") or 0
+        judges = (f"the judges are LLMs, checked against {h['n']} pass/fail labels written by a human: they agreed on "
+                  f"{round(100 * (h.get('agreement') or 0))}% of answers, but kappa (agreement beyond chance) is "
+                  f"{_f(h.get('kappa'), 2)}, and the human failed only {fails} answer{'' if fails == 1 else 's'}, "
+                  "so whether the judges catch bad answers is not proven yet")
+    else:
+        judges = "the judges are LLMs (validated by reading their reasons, not yet against human labels)"
     qa.append(("What can't these results tell you?",
                f"Each version was run once or twice on {t['questions']['count']} questions, so only fairly large quality "
-               "changes are detectable; noise bands from two runs are rough; the judges are LLMs (validated by reading "
-               "their reasons, not yet against human labels); and the results hold for these questions, not every "
-               "possible question."))
+               f"changes are detectable; noise bands from two runs are rough; {judges}; and the results hold for these "
+               "questions, not every possible question."))
     return [{"q": q, "a": a} for q, a in qa]

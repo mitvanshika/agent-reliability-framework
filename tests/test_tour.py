@@ -111,7 +111,7 @@ def build(root):
 
 with tempfile.TemporaryDirectory() as root:
     runs, base, noise, cfg, targets = build(root)
-    t = tour.tour("toy", runs, base, noise, cfg, targets)
+    t = tour.tour("toy", runs, base, noise, cfg, targets, labels_dir=os.path.join(root, "labels"))
 
     print("\n1-2. the system and its questions (nothing system-specific in the code)")
     ok("no title in targets.yaml -> the target's name", t["title"] == "toy", t["title"])
@@ -216,6 +216,21 @@ with tempfile.TemporaryDirectory() as root:
     with app.app.test_request_context("/tour/toy"):
         page = app.render_template("tour.html", t=t2, live=False)
     ok("the page still renders, saying no baseline yet", "No baseline has been approved" in page)
+
+print("\n8. limits: the judges-vs-human sentence follows labels/<target>_agreement.json")
+with tempfile.TemporaryDirectory() as root:
+    runs, base, noise, cfg, targets = build(root)
+    lab = os.path.join(root, "labels")
+    t = tour.tour("toy", runs, base, noise, cfg, targets, labels_dir=lab)
+    ok("no labels -> says not yet checked against humans", "not yet against human labels" in t["qa"][-1]["a"],
+       t["qa"][-1]["a"])
+    write(os.path.join(lab, "toy_agreement.json"), {"overall": {"all": {
+        "n": 29, "agreement": 0.931, "kappa": -0.036, "human_fails": 1}}})
+    t = tour.tour("toy", runs, base, noise, cfg, targets, labels_dir=lab)
+    last = t["qa"][-1]["a"]
+    ok("labels -> the real numbers", "checked against 29 pass/fail labels" in last and "93%" in last
+       and "-0.04" in last and "only 1 answer," in last, last)
+    ok("and no stale 'not yet' claim", "not yet against human labels" not in last, last)
 
 print("\nthe /tour page")
 import app  # noqa: E402
