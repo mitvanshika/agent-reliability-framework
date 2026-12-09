@@ -17,7 +17,7 @@ It has been tested on two systems: a tool-using customer-support agent (built he
 
 ## Contents
 
-[Quick start](#quick-start) · [Architecture](#architecture) · [How a run works](#how-a-run-works-end-to-end) · [The judges](#the-judges) · [The statistics](#the-statistics) · [Results](#results) · [Diagnosis and suggested fixes](#diagnosis) · [Safety for agents that act](#making-any-agents-actions-safe) · [Limitations](#limitations) · [Future plans](#future-plans) · [Plug in your own system](#plug-in-your-own-system) · [Reference](#reference)
+[Quick start](#quick-start) · [Architecture](#architecture) · [How a run works](#how-a-run-works-end-to-end) · [The judges](#the-judges) · [The statistics](#the-statistics) · [Results](#results) · [Diagnosis and suggested fixes](#diagnosis) · [Safety for agents that act](#making-any-agents-actions-safe) · [Limitations](#limitations) · [Future plans](#future-plans) · [Plug in your own system](#plug-in-your-own-system) · [Dashboards](#dashboards) · [Project structure](#project-structure)
 
 ## Quick start
 
@@ -139,7 +139,7 @@ Each answer is scored 0–10 by several LLM judges, **each checking one thing**,
 - **Model and settings:** `openai/gpt-oss-120b` via Groq, temperature 0, JSON-mode structured output (`score`, `reason`, `confidence`); invalid replies are retried, never silently accepted (`judges/base.py`, `judges/schema.py`).
 - **Parallel:** a LangGraph fan-out runs the judges at the same time (`judge_experiment.py`).
 - **Final score:** the confidence-weighted average of the judges that apply. A judge that doesn't apply is recorded N/A and left out, not counted as 0. Two flags for a human: **disagreement** (judges 4+ points apart) and **low confidence** (a judge below 0.5).
-- **Judge sets:** `experiment_v2` (the support bot's wording), `generic_v2` (domain-neutral, used for the financial RAG system: no tool judges), `deepeval_v1` (DeepEval metrics, see [Reference](#using-deepeval-metrics-inside-this-framework)).
+- **Judge sets:** `experiment_v2` (the support bot's wording), `generic_v2` (domain-neutral, used for the financial RAG system: no tool judges), `deepeval_v1` (DeepEval metrics, see [below](#using-deepeval-metrics-inside-this-framework)).
 - **Scores are only compared like with like.** A judge set has an identity and the answer keys have a fingerprint; `compare.py` refuses to compare runs judged differently. `regrade.py` re-runs only a changed judge on old answers, with no new system calls.
 
 **Why one judge per dimension:** "is every claim supported by this text?" is an easier, more accurate task for a model than "is this good?", and when a score drops you can see which dimension fell. Diagnosis depends on that. The cost is 5 calls per answer instead of 1.
@@ -341,24 +341,30 @@ Anything that turns an input into an output can be plugged in: a chatbot, a RAG 
                "messages": [...]}                             # optional: full chat, for fine-tune export
    ```
    A plain string return also works (answer only).
-2. **Register it** in `targets.yaml`:
+2. **Register it** in `targets.yaml`. The summarizer's real entry (`tests/test_readme.py` checks it matches the file):
    ```yaml
-   my_rag:
+   summarizer:
+     module: examples.summarizer.summarizer
+     function: summarize
+     description: "summarises a short news article in at most two sentences"
+     judge_set: generic_v1                                  # domain-neutral judge wording
+     judges: [correctness_gt, completeness, groundedness]   # no tools: tool judges are N/A
+     pass_threshold: 7
+     scenarios: examples/summarizer/scenarios
+   ```
+   A system that takes settings (say a financial-filings RAG pipeline) needs only three keys to start:
+   ```yaml
+   financial_dd:
      module: my_rag.entry
      function: answer
      accepts_settings: true     # the harness calls answer(question, settings=...)
-     description: "answers questions about company filings"
-     judge_set: generic_v2      # domain-neutral judge wording
-     judges: [correctness_gt, completeness, groundedness, context_relevance]   # no tools: tool judges are N/A
-     pass_threshold: 7
-     scenarios: scenarios_my_rag
    ```
 3. **Optional: fail fast on bad settings.** Define `validate_settings(settings)` in the same module; `run_experiment.py` calls it before any API call.
 4. **Describe versions as experiments.** `settings` is passed through untouched, so use whatever keys your system needs:
    ```yaml
    # experiments/my_rag_baseline.yaml
    name: my_rag_baseline
-   target: my_rag
+   target: financial_dd
    settings: {}
    ```
    ```yaml
@@ -370,7 +376,7 @@ Anything that turns an input into an output can be plugged in: a chatbot, a RAG 
 5. **Write scenarios**: one YAML file per test with `id`, `question` and `expected_answer` (what a correct output must contain, and what it must not claim), optionally `expected_tools`.
 6. **Check, then run**:
    ```
-   python check_target.py my_rag                      # conformance checks, no API calls (--call: one test call)
+   python check_target.py financial_dd                # conformance checks, no API calls (--call: one test call)
    python experiment_pipeline.py experiments/my_rag_baseline.yaml
    python promote_baseline.py runs/<that run>         # once; every later run is compared with it
    ```
@@ -410,9 +416,7 @@ return {"answer": text, "usage": meter.usage()}
 
 **Sample-agent only.** These files belong to the demo support bot and are support-specific on purpose; your system does not need them: `test_agent.py`, `agent_v2_weak.py`, `agent_configurable.py` (with `prompts/`, `docstrings/`, `scenarios/`), `store.py`, `retrieval.py`, `support_actions.py`, `generate.py`, `export_finetune.py`, and the Track 1 scripts (`pipeline.py`, `run_suite.py`, `run_judges.py`, `detect_regressions.py`).
 
-## Reference
-
-### The test questions
+## The test questions
 
 - **Support bot** (`scenarios/`, 31 questions, each with an answer key and expected tools): 15 written by an LLM (`generate.py`, so the suite isn't only the builder's own questions), 6 policy questions that need the FAQ search, 5 hand-written tricky cases, 5 everyday questions. Some ask about things the store has no data on, where the right answer is "I don't know" or escalating to a human.
 - **Financial RAG** (`scenarios_fdd/`, 29 questions): converted once from that system's own eval set (`adapters/convert_fdd_eval.py`), so it is graded against its owner's answer keys, not the framework builder's.
@@ -420,7 +424,7 @@ return {"answer": text, "usage": meter.usage()}
 
 The support bot's settings: `model`, `temperature`, `prompt` (a text file), `docstrings` (tool descriptions), `recursion_limit`, and `retrieval: {method: substring | bm25 | embeddings, top_k, min_score}` (`retrieval.py`; embeddings need `pip install -r requirements-rag.txt`). `experiments/baseline.yaml` is provably identical to the original strong agent (`python tests/test_prompt_equivalence.py`).
 
-### Using DeepEval metrics inside this framework
+## Using DeepEval metrics inside this framework
 
 [DeepEval](https://github.com/confident-ai/deepeval) metrics can be used as judges through the judge set `deepeval_v1`: **`de_faithfulness`** (DeepEval's FaithfulnessMetric: are the answer's claims supported by the retrieved context, i.e. the tool outputs? N/A without tool outputs) and **`de_answer_relevancy`** (AnswerRelevancyMetric: do the answer's statements address the question?). They run on Groq through DeepEval's custom-model interface (`GroqModel` in `deepeval_worker.py`), with the same groq client and rate limiter as everything else, at temperature 0.
 
@@ -433,17 +437,17 @@ python -m venv .venv-deepeval
 
 DeepEval scores 0-1 and gives no confidence: scores are scaled to 0-10 and weighted with a fixed confidence (0.8) in `final_score`. A run judged with `deepeval_v1` is only compared with a baseline judged the same way. Its metrics make about 7 calls per answer, against 5 for `experiment_v2`.
 
-### Fine-tuning data
+## Fine-tuning data
 
 `python export_finetune.py [--dry-run] [--yes]` turns clearly good answers into chat-format training data (`finetune/train_<ts>.jsonl`, with tool calls and tool schemas). Only scenarios marked `split: train` are ever exported (missing = test), and only answers with final_score ≥ 9, no errors, no judge disagreement or low confidence, judged against the current answer key. Test scenarios are refused: they are the exam `compare.py` grades, and training on them would let the model memorise the answers. A review file (`finetune/review_<ts>.md`) is always written first; the JSONL only after you confirm.
 
-### CI
+## CI
 
 - **`tests.yml`**: every push and PR, any branch: installs `requirements.txt` and runs `python tests/run_all.py` (all offline tests: fake judges and fake targets, no API key, no tokens). Pull requests are merged only after it passes.
 - **`regression-check.yml`** (Track 1): runs `pipeline.py` on pushes to master, PRs, nightly and on demand; fails on a significant strong-vs-weak regression.
 - **`experiment-check.yml`**: on PRs that touch prompts, docstrings, experiments, scenarios, baselines, the agent, judges or retrieval, runs `experiment_pipeline.py` on `experiments/baseline.yaml` and compares it with the committed `baselines/<target>.json`. Fails if DECLINED; writes the report to the job summary and uploads `comparison.json` as an artifact. Without a `GROQ_API_KEY` secret (e.g. PRs from forks) it skips with a notice. The repo variable `EXPERIMENT_CI_SCENARIOS` sets the call budget (space-separated scenario ids, or `all`; the default is 10 scenarios).
 
-### Dashboards
+## Dashboards
 
 `python app.py`, then open localhost:5000. A top nav links every page:
 
@@ -456,7 +460,7 @@ DeepEval scores 0-1 and gives no confidence: scores are scaled to 0-10 and weigh
 - **`/approvals`**: actions waiting for a human.
 - **`/track1`**: the original strong-vs-weak investigator (not in the live demo).
 
-### Live demo
+## Live demo
 
 A read-only copy of the dashboard runs with `DEMO_MODE=1`: [live demo](https://agent-reliability-framework.onrender.com).
 
@@ -475,7 +479,7 @@ A read-only copy of the dashboard runs with `DEMO_MODE=1`: [live demo](https://a
 | Environment | `DEMO_MODE=1`, `TRUST_PROXY=1`, `PYTHON_VERSION=3.11.9` (no `GROQ_API_KEY`) |
 | Health check path | `/` |
 
-### Tech stack
+## Tech stack
 
 **Core:** Python, LangGraph, LangChain, Groq API (structured LLM outputs), Gemini (fallback for the fix suggester's thinking step)
 **Data:** SQLite (the support bot's backend, the action store), Pydantic (schema validation)
@@ -484,13 +488,13 @@ A read-only copy of the dashboard runs with `DEMO_MODE=1`: [live demo](https://a
 **Web:** Flask, vanilla HTML/CSS/JS, gunicorn on Render
 **Automation:** GitHub Actions, Slack webhooks
 
-### Project structure
+## Project structure
 
 ```
 targets.yaml / target_config.py     which systems can be tested, and how (validated on load)
 experiments/*.yaml                  versions of a system as settings (extends)
 experiment_config.py                loads experiments, resolves extends, "what changed"
-adapters/                           the financial RAG adapter + worker (its own environment), token_meter.py, steps
+adapters/                           the financial RAG adapter + worker (its own environment), the token meter, steps
 run_experiment.py                   runs one experiment -> runs/<exp>_<ts>/
 judges/                             LLM judges + code checks (tool_match, safety, DeepEval bridge)
 judge_experiment.py / judge_sets.py the judge sets and their identities

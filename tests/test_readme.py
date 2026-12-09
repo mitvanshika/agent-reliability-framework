@@ -69,9 +69,8 @@ ok("targets.yaml example has module/function/accepts_settings",
    targets_example["financial_dd"] == {"module": "my_rag.entry", "function": "answer", "accepts_settings": True})
 
 print("plug-in section matches the real example:")
-four = text.split("\n## Plug in your system in 4 steps\n", 1)
-ok("'Plug in your system in 4 steps' comes before the architecture section",
-   len(four) == 2 and four[1].find("\n## Architecture: two tracks\n") > 0)
+plug = text.split("\n## Plug in your own system\n", 1)
+ok("the plug-in section exists and shows a targets.yaml entry", len(plug) == 2 and "summarizer:" in plug[1])
 real_targets = yaml.safe_load(open("targets.yaml", encoding="utf-8"))
 shown = next(yaml.safe_load(b) for b in blocks if "summarizer:" in b)
 ok("its targets.yaml block = the real summarizer entry (can't go stale)", shown["summarizer"] == real_targets["summarizer"],
@@ -102,12 +101,16 @@ ok("the judge names it gives exist in deepeval_v1", all(n in text for n in __imp
    "llm_judges"]))
 
 print("sections:")
-for h in ["Architecture: two tracks", "How it works (Track 1)", "The experiment workflow (Track 2)", "Experiments",
-          "Judges and the answer key", "Baselines and comparison", "Diagnosis", "Plug in your own system",
-          "Fine-tuning data", "CI", "Dashboards", "Key features", "Tech stack", "Project structure", "Setup",
-          "Results", "Known limitations / future work", "The headline finding", "Plug in your system in 4 steps",
-          "Making any agent's actions safe", "Using DeepEval metrics inside this framework"]:
+reading_order = ["Quick start", "Architecture", "How a run works, end to end", "The judges", "The statistics", "Results",
+                 "Diagnosis", "Suggested fixes", "Making any agent's actions safe", "Limitations", "Future plans",
+                 "Plug in your own system"]
+for h in reading_order + ["The test questions", "Using DeepEval metrics inside this framework", "Fine-tuning data", "CI",
+                          "Dashboards", "Live demo", "Tech stack", "Project structure"]:
     ok(f"## {h}", f"\n## {h}\n" in text)
+positions = [text.find(f"\n## {h}\n") for h in reading_order]
+ok("the main sections come in reading order (quick start ... results ... limitations, future plans)",
+   all(p > 0 for p in positions) and positions == sorted(positions), positions)
+ok("no claim without a run file behind it (the early '1.3 vs 9.3' numbers)", "1.3/10" not in text and "9.3/10" not in text)
 
 print("\nFAILED: " + ", ".join(failures) if failures else "\nPASS")
 sys.exit(1 if failures else 0)
